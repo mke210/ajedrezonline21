@@ -132,6 +132,17 @@ requestAnimationFrame(tick)})();
   <header><h1>Ajedrez 3D<span id="modeLbl">El Maestro</span></h1><div id="turn"><i></i><span id="turnTxt">Blancas</span></div></header>
 
 <style>
+#onSec{background:#163f63;padding:10px 18px}
+#onSec[hidden]{display:none}
+.on-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px}
+#onSec .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--green);margin-right:8px;box-shadow:0 0 0 3px rgba(67,227,160,.25)}
+#notis{position:fixed;top:12px;right:12px;z-index:60;display:flex;flex-direction:column;gap:8px;width:min(340px,calc(100vw - 24px));pointer-events:none}
+.nt{pointer-events:auto;background:#10261e;border:2px solid var(--green);border-radius:14px;padding:12px 14px;box-shadow:0 14px 36px rgba(0,0,0,.5);animation:ntIn .35s}
+@keyframes ntIn{from{transform:translateX(30px);opacity:0}}
+.nt-x{font-size:16px}
+.nt-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--green);margin-right:8px;animation:bl 1s infinite alternate}
+.nt-a{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+.nt-a .btn{min-height:40px;padding:6px 14px}
 #lessonCard{background:var(--card)}
 #lessonCard[hidden]{display:none}
 .lc-top{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--mute);font-weight:700;margin-bottom:6px}
@@ -150,6 +161,7 @@ requestAnimationFrame(tick)})();
 .lc-nav button.glow{animation:gl 1s infinite alternate}
 @keyframes gl{to{box-shadow:0 0 0 6px rgba(242,182,50,.35)}}
 </style>
+  <section id="onSec" class="sec" hidden><div class="on-row"><span id="onTxt"></span><button class="btn" id="onOpen">Abrir sala</button></div></section>
   <section id="lessonCard" class="sec" hidden></section>
 
 <style>
@@ -274,9 +286,9 @@ footer b{color:var(--gold)}
     <p class="intro">Aprende desde cero con lecciones paso a paso y después reta a la computadora. El maestro te explica cada jugada: qué tipo de jugada es y por qué se hizo.</p>
     <div class="cards">
       <button class="card learn" data-lv="aprendizaje"><span class="tag">Empieza aquí</span><h3>Aprendizaje</h3><p>Tutorial paso a paso: el tablero, cada pieza, jaque, enroque, coronación, jaque mate y una partida guiada.</p><div class="pips"><i class="on"></i><i></i><i></i><i></i></div></button>
-      <button class="card" data-lv="bajo"><h3>Nivel bajo</h3><p>La computadora juega sencillo y a veces se equivoca. Ideal para practicar lo aprendido.</p><div class="pips"><i class="on"></i><i class="on"></i><i></i><i></i></div></button>
-      <button class="card" data-lv="medio"><h3>Nivel medio</h3><p>Calcula unas 3 jugadas adelante y aprovecha las piezas que dejes sin defensa.</p><div class="pips"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div></button>
-      <button class="card" data-lv="avanzado"><h3>Nivel avanzado</h3><p>Piensa hasta 6 jugadas adelante. Un verdadero reto para quien ya domina lo básico.</p><div class="pips"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div></button>
+      <button class="card" data-lv="bajo"><h3>Nivel bajo</h3><p>La computadora juega sencillo y a veces se equivoca. Con pistas, deshacer y aviso de piezas en peligro.</p><div class="pips"><i class="on"></i><i class="on"></i><i></i><i></i></div></button>
+      <button class="card" data-lv="medio"><h3>Nivel medio</h3><p>Calcula unas 3 jugadas adelante y aprovecha las piezas que dejes sin defensa. Sin pistas ni deshacer.</p><div class="pips"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div></button>
+      <button class="card" data-lv="avanzado"><h3>Nivel avanzado</h3><p>Piensa hasta 6 jugadas adelante. Sin pistas ni deshacer: un verdadero reto.</p><div class="pips"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div></button>
     </div>
     <button id="bOnline" class="card online"><span class="tag">Nuevo</span><h3>Jugar en línea</h3><p>Reta a tus compañeros desde casa o desde el aula de cómputo. ¡Con emotes, sonidos y reacciones durante la partida!</p></button>
     <div class="opts">
@@ -333,6 +345,8 @@ footer b{color:var(--gold)}
 .st{font-size:13px;font-weight:700;color:var(--green)}
 .st.busy{color:var(--mute)}
 .pl .btn[disabled]{opacity:.45;cursor:default}
+.avs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:15px;color:var(--mute);margin-bottom:10px}
+.avs select{font:inherit;font-size:16px;background:#0c2019;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-height:40px}
 .empty{color:var(--mute);text-align:center;padding:18px 6px}
 #retoBox,#confirm{z-index:30}
 .rb{background:var(--felt);border:2px solid var(--gold);border-radius:18px;padding:22px;max-width:420px;width:100%;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.6);animation:rbIn .4s}
@@ -341,8 +355,9 @@ footer b{color:var(--gold)}
 .rb .row-end{justify-content:center}
 @media(max-width:560px){.pl li{flex-wrap:wrap}.pl li .btn{flex:1 1 100%}}
 </style>
-<div id="lobby" class="ovl" hidden><div class="box"><h2>Jugar en línea</h2><p class="lb-sub">Elige a un compañero conectado y mándale un reto.</p><div id="lbNote" hidden></div><div id="lbBody"></div><div class="row-end"><button class="btn" id="lbBack">Volver al menú</button></div><div class="sign">powered by <b>elprofe chan</b></div></div></div>
+<div id="lobby" class="ovl" hidden><div class="box"><h2>Jugar en línea</h2><p class="lb-sub">Elige a un compañero conectado y mándale un reto.</p><div id="lbNote" hidden></div><div id="lbBody"></div><div class="row-end"><button class="btn" id="lbOff">Desconectarme</button><button class="btn primary" id="lbBack">Volver al menú (sigo en línea)</button></div><div class="sign">powered by <b>elprofe chan</b></div></div></div>
 <div id="retoBox" class="ovl" hidden></div>
+<div id="notis" aria-live="polite"></div>
 <div id="confirm" class="ovl" hidden><div class="box" style="max-width:420px;text-align:center"><h2 id="cfT" style="font-size:28px;margin-bottom:6px"></h2><p id="cfP"></p><div class="row-end" style="justify-content:center"><button class="btn" id="cfNo">Cancelar</button><button class="btn primary" id="cfOk">Aceptar</button></div></div></div>
 <div id="lessonList" class="ovl" hidden><div class="box"><h2>Lecciones</h2><div class="ll" id="llGrid"></div><div class="row-end"><button class="btn" id="llClose">Cerrar</button></div></div></div>
 <div id="promo" class="ovl" hidden><div class="box"><h2>¡Coronación!</h2><p>Tu peón llegó al final del tablero. Elige en qué pieza se convierte (casi siempre conviene la dama).</p><div class="pr" id="prBtns"></div></div></div>
@@ -827,6 +842,8 @@ const S = {
 };
 function save() { try { localStorage.setItem('ajedrez3d-maestro', JSON.stringify({ done: [...S.done], color: S.prefColor, speed: S.speed })); } catch (e) { } }
 const learning = () => S.mode === 'lesson' || S.level === 'aprendizaje';
+// ayudas (pistas, deshacer, piezas en riesgo): solo en aprendizaje y nivel bajo
+const assistLv = () => S.mode === 'game' && (S.level === 'aprendizaje' || S.level === 'bajo');
 
 /* ---------------- sound ---------------- */
 let AC = null, NB = null;
@@ -1071,7 +1088,7 @@ const planeG = new THREE.PlaneGeometry(0.96, 0.96).rotateX(-Math.PI / 2);
 const dotG = new THREE.CircleGeometry(0.15, 28).rotateX(-Math.PI / 2);
 const ringG = new THREE.RingGeometry(0.36, 0.47, 40).rotateX(-Math.PI / 2);
 const mbm = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false });
-const OM = { sel: mbm(0xffd54a, 0.55), last: mbm(0x6fb7ff, 0.32), check: mbm(0xff3b30, 0.65), dot: mbm(0x2ee59d, 0.9), cap: mbm(0xff4d4d, 0.95), hint: mbm(0xffc533, 0.5), pulse: mbm(0xffffff, 0.5), target: mbm(0xffc533, 0.95), arrow: mbm(0xffc533, 0.9) };
+const OM = { risk: mbm(0xff8a1f, 0.5), danger: mbm(0xff8a1f, 0.95), sel: mbm(0xffd54a, 0.55), last: mbm(0x6fb7ff, 0.32), check: mbm(0xff3b30, 0.65), dot: mbm(0x2ee59d, 0.9), cap: mbm(0xff4d4d, 0.95), hint: mbm(0xffc533, 0.5), pulse: mbm(0xffffff, 0.5), target: mbm(0xffc533, 0.95), arrow: mbm(0xffc533, 0.9) };
 const starShape = new THREE.Shape();
 for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.12 : 0.28; i ? starShape.lineTo(Math.cos(a) * r, Math.sin(a) * r) : starShape.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
 const starG = new THREE.ExtrudeGeometry(starShape, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2 }).translate(0, 0, -0.03);
@@ -1093,7 +1110,8 @@ function drawOverlays() {
   const k = P.ks[P.w ? 0 : 1];
   if (k >= 0 && P.inCheck(P.w)) addOv(planeG, OM.check, k, 0.008);
   if (S.sel >= 0) addOv(planeG, OM.sel, S.sel, 0.009);
-  if (S.sel >= 0 && S.showMoves) { const seen = new Set(); for (const m of S.selMoves) { if (seen.has(m.t)) continue; seen.add(m.t); addOv(m.c ? ringG : dotG, m.c ? OM.cap : OM.dot, m.t, 0.014); } }
+  if (assistLv() && !S.busy && !S.over && P.w === S.white) for (const s of hangingSet(P, P.w)) animOv.push({ m: addOv(ringG, OM.danger, s, 0.016), k: 'ring' });
+  if (S.sel >= 0 && S.showMoves) { const seen = new Set(); for (const m of S.selMoves) { if (seen.has(m.t)) continue; seen.add(m.t); if (S.selRisk && S.selRisk.has(m.t)) addOv(planeG, OM.risk, m.t, 0.011); addOv(m.c ? ringG : dotG, m.c ? OM.cap : OM.dot, m.t, 0.014); } }
   if (S.pulse >= 0) animOv.push({ m: addOv(planeG, OM.pulse, S.pulse, 0.012), k: 'pulse' });
   if (S.hint) { addOv(planeG, OM.hint, S.hint.f, 0.01); addOv(planeG, OM.hint, S.hint.t, 0.01); arrow(S.hint.f, S.hint.t); }
   for (const s of S.stars) { const m = addOv(starG, starM, s, 0.5); m.castShadow = true; animOv.push({ m, k: 'star', s }); }
@@ -1238,6 +1256,30 @@ function findOpps(pos) {
   return o;
 }
 
+function hangingSet(P, w) {
+  const out = [];
+  for (let s = 0; s < 64; s++) {
+    const p = P.b[s]; if (!p || E.isW(p) !== w || T(p) === 'k') continue;
+    const att = E.attackers(P, s, !w); if (!att.length) continue;
+    if (!E.attackers(P, s, w).length || minVal(P, att) < PV[T(p)]) out.push(s);
+  }
+  return out;
+}
+function moveRisks(pos, moves) {
+  const P = new E.Pos(pos.fen()), w = P.w, before = new Set(hangingSet(P, w)), res = new Map();
+  for (const m of moves) {
+    if (res.has(m.t) || (m.pr && m.pr !== 'q')) continue;
+    P.make(m);
+    const now = hangingSet(P, w).filter(s => s === m.t || !before.has(s) || s === m.f);
+    let mateNext = false;
+    if (P.ks[0] >= 0 && P.ks[1] >= 0) for (const r of P.legal()) { P.make(r); if (P.inCheck(P.w) && !P.legal().length) mateNext = true; P.unmake(); if (mateNext) break; }
+    P.unmake();
+    if (mateNext) res.set(m.t, 'mate');
+    else if (now.length) res.set(m.t, now);
+  }
+  return res;
+}
+
 /* ---------------- teacher UI ---------------- */
 const tmain = $('tmain'), logEl = $('log'), tipEl = $('tip');
 function msgHTML(o) {
@@ -1258,9 +1300,9 @@ function setThinking(on, txt) { $('thinking').hidden = !on; if (txt) $('thinkTxt
 function reportMove(info, who) {
   const isMe = who === 'tu';
   const o = { h: isMe ? 'Tú jugaste' : S.mode === 'online' ? `${esc(O.opp.nombre)} jugó` : 'La computadora jugó', san: info.san, sub: info.head, tags: info.tags, why: info.why };
-  if (info.warn) {
+  if (info.warn && assistLv()) {
     if (isMe) o.warn = `<b>¡Cuidado!</b> ${info.warn.text}${info.warn.sac ? ' Si fue intencional, es un sacrificio: asegúrate de que valga la pena.' : ''}${learning() || S.level === 'bajo' ? ' Puedes pulsar <b>Deshacer</b> para probar otra jugada.' : ''}`;
-    else o.warn = S.level === 'avanzado' ? `<b>Ojo:</b> ${info.warn.text} ¿Será una trampa? Revisa bien antes de capturar.` : `<b>¡Oportunidad!</b> ${info.warn.text} Revisa si puedes aprovecharlo.`;
+    else o.warn = `<b>¡Oportunidad!</b> ${info.warn.text} Revisa si puedes aprovecharlo.`;
   }
   say(o);
 }
@@ -1327,12 +1369,22 @@ function onSquare(s) {
 function select(s) {
   const P = S.pos, p = P.b[s];
   S.sel = s; S.selMoves = P.legal().filter(m => m.f === s); S.hint = S.mode === 'lesson' ? S.hint : null;
+  S.selRisk = assistLv() ? moveRisks(P, S.selMoves) : null;
   drawOverlays(); sfx.select();
+  if (S.selRisk && !learning()) {
+    const inDanger = hangingSet(P, P.w).includes(s), nr = S.selRisk.size;
+    tip(`${inDanger ? '<b>¡Esta pieza está en peligro!</b> Busca una casilla segura. ' : ''}${nr ? `Las casillas con <b style="color:#ff8a1f">fondo naranja</b> dejarían alguna pieza tuya en peligro${[...S.selRisk.values()].includes('mate') ? ' (¡o permitirían un jaque mate!)' : ''}.` : 'Todas sus jugadas son seguras.'}`);
+  }
   if (learning()) {
     const n = new Set(S.selMoves.map(m => m.t)).size, caps = S.selMoves.some(m => m.c);
     let t = `<b>${cap(el(p))}</b> en ${sq(s)}. ${RULE[T(p)]} `;
     if (n) t += `Tiene <b>${n}</b> jugada${n > 1 ? 's' : ''} posible${n > 1 ? 's' : ''}: <span style="color:var(--green)">círculo verde</span> para mover${caps ? ', <span style="color:var(--red)">anillo rojo</span> para capturar' : ''}.`;
     else t += P.inCheck(P.w) ? 'Ahora no puede moverse: tu rey está en jaque y esta pieza no lo puede salvar.' : `Ahora no puede moverse: está bloquead${gs(p)} o debe proteger al rey.`;
+    if (S.selRisk && S.selRisk.size) {
+      const bad = [...S.selRisk.entries()].slice(0, 3).map(([t2, r]) => r === 'mate' ? `${sq(t2)} (permite jaque mate)` : `${sq(t2)} (${r.map(x => nm(P.b[x] && x !== t2 ? P.b[x] : p)).filter((v, i, a) => a.indexOf(v) === i).join(', ')} en peligro)`).join(', ');
+      t += ` <b style="color:#ff8a1f">Fondo naranja = riesgo:</b> ${bad}${S.selRisk.size > 3 ? '…' : ''}.`;
+    }
+    if (S.selRisk && hangingSet(P, P.w).includes(s)) t = '<b>¡Esta pieza está en peligro (anillo naranja)!</b> ' + t;
     tip(t);
   }
 }
@@ -1388,7 +1440,7 @@ async function animatePlay(m, slow) {
   S.pulse = -1; S.animating = false;
 }
 async function playerMove(m) {
-  S.busy = true; S.sel = -1; S.selMoves = []; S.hint = null; tip('');
+  S.busy = true; S.sel = -1; S.selMoves = []; S.selRisk = null; S.hint = null; tip('');
   const info = explain(S.pos, m), gen = S.gen;
   drawOverlays();
   await animatePlay(m, false);
@@ -1447,6 +1499,10 @@ function playerTurnStart() {
     else tip('Tu turno. Toca una de tus piezas para ver a dónde puede moverse.');
   } else if (P.inCheck(P.w)) tip('<b>¡Jaque!</b> Tu rey está atacado.');
   else tip('');
+  if (assistLv() && !P.inCheck(P.w)) {
+    const h = hangingSet(P, P.w);
+    if (h.length) tip(`<b style="color:#ff8a1f">¡Cuidado!</b> ${h.length === 1 ? `Tu ${nm(P.b[h[0]])} en ${sq(h[0])} está` : `Tienes ${h.length} piezas`} en peligro (anillo naranja). ${S.level === 'bajo' ? '' : tipEl.innerHTML}`);
+  }
 }
 async function checkEnd() {
   const P = S.pos, st = P.status();
@@ -1550,10 +1606,10 @@ $('llClose').onclick = () => { $('lessonList').hidden = true; };
 
 /* ---------------- game control ---------------- */
 const WELCOME = {
-  aprendizaje: ['Partida guiada', 'Juegas con las blancas. Te mostraré los movimientos posibles, te daré consejos y te explicaré cada jugada. ¡Empieza moviendo un peón central o un caballo!'],
-  bajo: ['Nivel bajo', 'La computadora juega de forma sencilla y a veces se equivoca. Aprovecha para practicar: busca piezas sin defensa y jaques.'],
-  medio: ['Nivel medio', 'La computadora calcula unas 3 jugadas adelante y castiga las piezas que dejes sin defensa. Piensa antes de mover.'],
-  avanzado: ['Nivel avanzado', 'La computadora calcula muchas jugadas adelante. Desarrolla tus piezas, enroca pronto y no regales nada.']
+  aprendizaje: ['Partida guiada', 'Juegas con las blancas. Te mostraré los movimientos posibles, te daré consejos y te explicaré cada jugada. Un <b style="color:#ff8a1f">anillo naranja</b> marca tus piezas en peligro y un <b style="color:#ff8a1f">fondo naranja</b> las casillas arriesgadas. ¡Empieza moviendo un peón central o un caballo!'],
+  bajo: ['Nivel bajo', 'La computadora juega de forma sencilla y a veces se equivoca. Tienes pistas y puedes deshacer. Un <b style="color:#ff8a1f">anillo naranja</b> marca tus piezas en peligro y un <b style="color:#ff8a1f">fondo naranja</b> las casillas arriesgadas.'],
+  medio: ['Nivel medio', 'La computadora calcula unas 3 jugadas adelante y castiga las piezas que dejes sin defensa. Aquí ya no hay pistas ni marcha atrás: piensa antes de mover.'],
+  avanzado: ['Nivel avanzado', 'La computadora calcula muchas jugadas adelante. Sin pistas y sin deshacer: desarrolla tus piezas, enroca pronto y no regales nada.']
 };
 function startGame(level) {
   S.mode = 'game'; S.level = level; S.gen++;
@@ -1575,6 +1631,7 @@ function undo() {
   if (S.animating) { toast('Espera…'); return; }
   if (S.mode === 'lesson') { loadLesson(S.lesson, true); tip('Lección reiniciada.'); return; }
   if (S.mode !== 'game') return;
+  if (!assistLv()) { tip('En este nivel no hay marcha atrás: piensa bien cada jugada.'); return; }
   const P = S.pos;
   if (!P.st.length) { tip('No hay jugadas para deshacer.'); return; }
   S.gen++; setThinking(false); $('over').hidden = true;
@@ -1593,7 +1650,7 @@ async function hint() {
     tip(`<b>Pista:</b> ${L.hint || 'Lee el objetivo con atención.'}`);
     return;
   }
-  if (S.mode !== 'game' || S.busy || S.over || !isPlayerTurn()) return;
+  if (S.mode !== 'game' || S.busy || S.over || !isPlayerTurn() || !assistLv()) return;
   S.busy = true; setThinking(true, 'El maestro está analizando…');
   const gen = S.gen, r = await think(S.pos.fen(), 'pista');
   setThinking(false); if (gen !== S.gen) return; S.busy = false;
@@ -1669,7 +1726,8 @@ const ESND = {
 };
 const O = { D: null, db: null, auth: null, uid: null, me: null, players: {}, unsub: [], gUnsub: null, gameId: null, game: null, opp: null,
   inRetos: {}, outReto: null, outTimer: 0, emoteSeen: {}, myEmoteC: 0, lastEmote: 0, mutedOpp: false, filter: 'todos', oppGone: 0, oppTimer: 0,
-  remote: [], pumping: false, endShown: false, online: false, handled: new Set() };
+  remote: [], pumping: false, endShown: false, online: false, handled: new Set(), seen: null, avisos: 'todos' };
+try { O.avisos = localStorage.getItem('ajedrez3d-avisos') || 'todos'; } catch (e) { }
 try { O.me = JSON.parse(localStorage.getItem('ajedrez3d-perfil') || 'null'); } catch (e) { O.me = null; }
 const ref = p => O.D.ref(O.db, p);
 const fbErr = e => { console.error(e); lobbyNote(`Error de conexión: ${esc(e && (e.code || e.message) || e)}`); };
@@ -1752,7 +1810,7 @@ function goOnline() {
     if (s.val() !== true) { lobbyNote('Reconectando…'); return; }
     D.onDisconnect(meRef).remove().then(() => D.set(meRef, playerData())).then(() => { lobbyNote(''); renderLobby(); }).catch(fbErr);
   }));
-  O.unsub.push(D.onValue(ref('jugadores'), s => { O.players = s.val() || {}; renderLobby(); watchOpp(); }, fbErr));
+  O.unsub.push(D.onValue(ref('jugadores'), s => { O.players = s.val() || {}; checkArrivals(); renderLobby(); renderOnSec(); watchOpp(); }, fbErr));
   O.unsub.push(D.onValue(ref('retos/' + O.uid), s => { O.inRetos = s.val() || {}; onRetos(); }, fbErr));
   O.unsub.push(D.onValue(ref('respuestas/' + O.uid), s => {
     const v = s.val() || {};
@@ -1772,7 +1830,42 @@ function goOffline() {
   O.unsub.splice(0).forEach(u => { try { u(); } catch (e) { } });
   O.D.onDisconnect(ref('jugadores/' + O.uid)).cancel();
   O.D.remove(ref('jugadores/' + O.uid));
-  O.online = false; O.players = {}; O.inRetos = {};
+  O.online = false; O.players = {}; O.inRetos = {}; O.seen = null; renderOnSec();
+}
+/* ---------- avisos: quién se conecta ---------- */
+let titleBase = document.title, titleT = 0;
+function flashTitle(txt) {
+  if (!document.hidden) return;
+  clearInterval(titleT); let on = false;
+  titleT = setInterval(() => { on = !on; document.title = on ? txt : titleBase; }, 1000);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { clearInterval(titleT); document.title = titleBase; } });
+function notify(html, actions, ms = 12000) {
+  const box = $('notis'), c = document.createElement('div');
+  c.className = 'nt'; c.innerHTML = `<div class="nt-x">${html}</div><div class="nt-a"></div>`;
+  (actions || []).concat([{ t: 'Cerrar', fn: () => { } }]).forEach(a => { const b = document.createElement('button'); b.className = 'btn' + (a.main ? ' primary' : ''); b.textContent = a.t; b.onclick = () => { c.remove(); a.fn(); }; c.querySelector('.nt-a').appendChild(b); });
+  box.prepend(c); while (box.children.length > 4) box.lastElementChild.remove();
+  setTimeout(() => c.remove(), ms);
+}
+function checkArrivals() {
+  const now = new Set(Object.keys(O.players).filter(u => u !== O.uid));
+  if (O.seen === null) { O.seen = now; return; }
+  for (const u of now) {
+    if (O.seen.has(u)) continue;
+    const p = O.players[u];
+    if (O.avisos === 'nadie' || (O.avisos === 'grupo' && p.grupo !== O.me.grupo)) continue;
+    const canChallenge = !O.gameId && !O.outReto && p.estado === 'disponible';
+    notify(`<span class="nt-dot"></span><b>${esc(p.nombre)}</b> (${esc(p.grupo)}) se conectó`, canChallenge ? [{ t: 'Retar', main: true, fn: () => sendReto(u) }] : []);
+    ESND.hola(); flashTitle(`● ${p.nombre} se conectó`);
+  }
+  O.seen = now;
+}
+function renderOnSec() {
+  const sec = $('onSec');
+  if (!O.online || S.mode === 'online') { sec.hidden = true; return; }
+  const n = Object.keys(O.players).filter(u => u !== O.uid).length;
+  sec.hidden = false;
+  $('onTxt').innerHTML = `<span class="dot on"></span>En línea como <b>${esc(O.me.nombre)}</b> · ${n ? `${n} compañero${n > 1 ? 's' : ''} conectado${n > 1 ? 's' : ''}` : 'esperando compañeros…'}`;
 }
 
 /* ---------- sala de espera ---------- */
@@ -1812,8 +1905,10 @@ function renderLobby(force) {
   $('lbBody').innerHTML = `<div class="me-row"><span>Tú: <b>${esc(O.me.nombre)}</b> · ${esc(O.me.grupo)} <span class="dot ${O.online ? 'on' : ''}"></span>${O.online ? 'En línea' : 'Conectando…'}</span><button class="lnk" id="lbEdit">Cambiar nombre</button></div>
   ${out ? `<div class="out">Esperando a que <b>${esc(out.nombre)}</b> acepte tu reto… <button class="btn" id="lbCancel">Cancelar</button></div>` : ''}
   <div class="flt"><button data-f="todos" aria-pressed="${O.filter === 'todos'}">Todos (${total})</button><button data-f="grupo" aria-pressed="${O.filter === 'grupo'}">Solo ${esc(O.me.grupo)}</button></div>
-  ${rows ? `<ul class="pl">${rows}</ul>` : `<p class="empty">${O.online ? 'Todavía no hay nadie más conectado. Comparte el enlace de esta página con tus compañeros: en cuanto entren aparecerán aquí.' : 'Conectando con el servidor…'}</p>`}`;
+  <label class="avs">Avisarme cuando alguien se conecte: <select id="lbAv"><option value="todos" ${O.avisos === 'todos' ? 'selected' : ''}>Todos</option><option value="grupo" ${O.avisos === 'grupo' ? 'selected' : ''}>Solo mi grupo</option><option value="nadie" ${O.avisos === 'nadie' ? 'selected' : ''}>Nadie</option></select></label>
+  ${rows ? `<ul class="pl">${rows}</ul>` : `<p class="empty">${O.online ? 'Todavía no hay nadie más conectado. Comparte el enlace con tus compañeros. Mientras esperas puedes volver al menú y jugar contra la computadora: <b>te avisaré en cuanto alguien se conecte</b>.' : 'Conectando con el servidor…'}</p>`}`;
   $('lbEdit').onclick = renderProfile;
+  $('lbAv').onchange = e => { O.avisos = e.target.value; try { localStorage.setItem('ajedrez3d-avisos', O.avisos); } catch (e2) { } };
   if ($('lbCancel')) $('lbCancel').onclick = () => cancelReto();
   $('lbBody').querySelector('.flt').onclick = e => { const b = e.target.closest('button'); if (!b) return; O.filter = b.dataset.f; renderLobby(); };
   const pl = $('lbBody').querySelector('.pl'); if (pl) pl.onclick = e => { const b = e.target.closest('button[data-u]'); if (b && !b.disabled) sendReto(b.dataset.u); };
@@ -1828,7 +1923,8 @@ async function sendReto(to) {
   try { await O.D.set(rr, { nombre: O.me.nombre, grupo: O.me.grupo, t: O.D.serverTimestamp() }); O.D.onDisconnect(rr).remove(); }
   catch (e) { O.outReto = null; fbErr(e); }
   sfx.select(); renderLobby();
-  clearTimeout(O.outTimer); O.outTimer = setTimeout(() => { if (O.outReto && O.outReto.to === to) { cancelReto(); lobbyNote(`${esc(p.nombre)} no respondió a tiempo. Puedes retar a alguien más.`); } }, 30000);
+  if ($('lobby').hidden && O.outReto) notify(`Reto enviado a <b>${esc(p.nombre)}</b>. Te aviso cuando responda.`, [], 6000);
+  clearTimeout(O.outTimer); O.outTimer = setTimeout(() => { if (O.outReto && O.outReto.to === to) { cancelReto(); lobbyNote(`${esc(p.nombre)} no respondió a tiempo. Puedes retar a alguien más.`); if ($('lobby').hidden) notify(`<b>${esc(p.nombre)}</b> no respondió a tu reto.`); } }, 30000);
 }
 function cancelReto() {
   if (!O.outReto) return;
@@ -1842,8 +1938,8 @@ function onRetos() {
   if (O.gameId) { entries.forEach(([from]) => answerReto(from, false, true)); box.hidden = true; return; }
   if (!entries.length) { box.hidden = true; return; }
   const [from, rt] = entries[0];
-  box.innerHTML = `<div class="rb"><div class="rb-t">¡Te retan!</div><p><b>${esc(rt.nombre)}</b> (${esc(rt.grupo)}) quiere jugar una partida contigo.</p><div class="row-end"><button class="btn" id="rbNo">Rechazar</button><button class="btn primary" id="rbYes">Aceptar</button></div></div>`;
-  box.hidden = false; ESND.hola();
+  box.innerHTML = `<div class="rb"><div class="rb-t">¡Te retan!</div><p><b>${esc(rt.nombre)}</b> (${esc(rt.grupo)}) quiere jugar una partida contigo.${S.mode === 'game' && !S.over ? ' Si aceptas, se cerrará tu partida contra la computadora.' : ''}</p><div class="row-end"><button class="btn" id="rbNo">Rechazar</button><button class="btn primary" id="rbYes">Aceptar</button></div></div>`;
+  box.hidden = false; ESND.hola(); flashTitle(`¡${rt.nombre} te reta!`);
   $('rbYes').onclick = () => answerReto(from, true);
   $('rbNo').onclick = () => answerReto(from, false);
 }
@@ -1874,6 +1970,7 @@ function handleResp(from, resp) {
   } else if (O.outReto && O.outReto.to === from) {
     O.outReto = null; clearTimeout(O.outTimer); renderLobby();
     lobbyNote(`<b>${esc(resp.nombre)}</b> ${resp.ocupado ? 'ya está jugando otra partida' : 'rechazó tu reto'}. Puedes retar a alguien más.`);
+    if ($('lobby').hidden) notify(`<b>${esc(resp.nombre)}</b> ${resp.ocupado ? 'ya está jugando otra partida' : 'rechazó tu reto'}.`);
   }
 }
 
@@ -2058,12 +2155,17 @@ function confirmBox(title, text, okTxt, fn) {
 function setModeUI() {
   const on = S.mode === 'online';
   $('toolsOff').hidden = on; $('toolsOn').hidden = !on;
+  const help = S.mode !== 'game' || assistLv();
+  $('bHint').hidden = !help; $('bUndo').hidden = !help;
   showEmoteBtn(on || S.mode === 'game');
   $('ovAgain').textContent = on ? 'Pedir revancha' : 'Revancha';
   $('ovMenu').textContent = on ? 'Volver a la sala' : 'Menú';
+  renderOnSec();
 }
 $('bOnline').onclick = openOnline;
-$('lbBack').onclick = () => { goOffline(); $('lobby').hidden = true; $('retoBox').hidden = true; $('bContinue').hidden = S.mode === 'menu' || S.mode === 'online'; $('menu').hidden = false; };
+$('lbOff').onclick = () => { goOffline(); $('lobby').hidden = true; $('retoBox').hidden = true; $('bContinue').hidden = S.mode === 'menu' || S.mode === 'online'; $('menu').hidden = false; };
+$('onOpen').onclick = () => { $('menu').hidden = true; $('lobby').hidden = false; renderLobby(true); };
+$('lbBack').onclick = () => { $('lobby').hidden = true; $('retoBox').hidden = true; $('bContinue').hidden = S.mode === 'menu' || S.mode === 'online'; $('menu').hidden = false; };
 $('bDraw').onclick = offerDraw;
 $('bResign').onclick = resign;
 $('bLeave').onclick = () => leaveGame(true);

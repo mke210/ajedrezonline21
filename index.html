@@ -1,0 +1,2043 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ajedrez 3D · El Maestro</title>
+<meta name="claude:search" content="Juego de ajedrez 3D interactivo para aprender a jugar, con tutorial paso a paso, tres niveles contra la computadora y partidas en línea entre compañeros con emotes y sonidos. Las piezas se desmoronan al ser capturadas y un maestro explica cada jugada: qué tipo de jugada es y por qué. Tablero de madera sobre paño verde, con lecciones de estrellas, jaque, enroque, coronación y jaque mate.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@500;700;800&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f2a21;--felt:#143629;--card:#1a3a2d;--card2:#21463a;--line:#2f5747;--ink:#f4ecdb;--mute:#b8c7bb;--wood:#7a4a2a;--gold:#f2b632;--red:#ff6b5e;--green:#43e3a0;--blue:#7cc0ff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Alegreya SC",Georgia,serif;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{display:grid;grid-template-columns:minmax(0,1fr) 400px;height:100dvh}
+#stage{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#1d4a39,#0b1f18 75%)}
+#cv{display:block;width:100%;height:100%;touch-action:none;cursor:pointer}
+#loading{position:absolute;inset:0;display:grid;place-items:center;font:700 22px "Alegreya SC",serif;color:var(--mute);text-align:center;padding:20px}
+#pill{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:rgba(10,26,20,.82);border:1px solid var(--line);border-radius:999px;padding:8px 18px;font-weight:700;max-width:calc(100% - 24px);text-align:center;backdrop-filter:blur(6px)}
+#pill b{color:var(--gold)}
+#pill:empty{display:none}
+#thinking{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);background:rgba(10,26,20,.88);border:1px solid var(--gold);color:var(--ink);padding:9px 18px;border-radius:999px;font-weight:700;display:flex;gap:10px;align-items:center}
+#thinking[hidden]{display:none}
+#thinking i{width:10px;height:10px;border-radius:50%;background:var(--gold);animation:bl 1s infinite alternate}
+@keyframes bl{to{opacity:.2;transform:scale(.6)}}
+#toast{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(.9);font:800 clamp(30px,6vw,56px) "Alegreya SC",serif;color:var(--gold);text-shadow:0 4px 24px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+@media(max-width:860px){#app{grid-template-columns:minmax(0,1fr);grid-template-rows:62dvh auto;height:auto}#stage{height:62dvh}#panel{border-left:0;border-top:1px solid var(--line);overflow:visible}#pill{font-size:14px;top:8px;padding:6px 12px}#camBtns button{padding:6px 10px;font-size:14px}}
+#emoBtn{position:absolute;left:12px;bottom:12px;width:60px;height:60px;border-radius:50%;font-size:32px;line-height:1;background:var(--gold);border:3px solid rgba(255,255,255,.35);box-shadow:0 6px 18px rgba(0,0,0,.45);transition:transform .15s,opacity .2s;z-index:6}
+#emoBtn:hover{transform:scale(1.08)}
+#emoBtn.cool{opacity:.5}
+#emoBtn[hidden],#emoPal[hidden]{display:none}
+#emoPal{position:absolute;left:12px;bottom:82px;max-height:calc(100% - 96px);overflow-y:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;background:rgba(10,26,20,.95);border:1px solid var(--line);border-radius:16px;padding:10px;width:min(380px,calc(100% - 24px));z-index:7;box-shadow:0 14px 40px rgba(0,0,0,.5)}
+#emoPal button{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:62px}
+#emoPal button:hover{border-color:var(--gold)}
+#emoPal button span{font-size:28px;line-height:1.1}
+#emoPal button small{font-size:13px;line-height:1.1;color:var(--mute);text-align:center}
+#emoPal .wide{grid-column:1/-1;min-height:44px;font-weight:700}
+#emoPal .wide[aria-pressed=true]{background:var(--red);color:#2a0905}
+.emo{position:absolute;left:14px;pointer-events:none;opacity:0;z-index:5;max-width:calc(100% - 28px)}
+.emo.op{top:60px}.emo.me{bottom:86px}
+.emo.on{animation:emoPop 2.8s forwards}
+@keyframes emoPop{0%{opacity:0;transform:scale(.3) rotate(-12deg)}10%{opacity:1;transform:scale(1.25) rotate(6deg)}18%{transform:scale(.94) rotate(-3deg)}26%{transform:scale(1.04) rotate(0)}85%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.85) translateY(-12px)}}
+@media (prefers-reduced-motion:reduce){.emo.on{opacity:1}}
+.emo-b{display:flex;align-items:center;gap:10px}
+.emo-e{font-size:68px;line-height:1;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
+.emo-t{background:#fff;color:#1b1206;border-radius:16px;padding:8px 14px;font-weight:800;font-size:18px;max-width:230px;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.emo-t b{display:block;font-size:13px;color:#6b4226}
+.emo.me .emo-t{background:var(--gold)}
+#camBtns{position:absolute;right:12px;bottom:12px;display:flex;gap:8px}
+#camBtns button{background:rgba(10,26,20,.8);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44px;font-weight:700}
+</style>
+<div id="app">
+<div id="stage">
+  <canvas id="cv" aria-label="Tablero de ajedrez 3D"></canvas>
+  <div id="loading">Preparando el tablero 3D…</div>
+  <div id="pill"></div>
+  <div id="thinking" hidden><i></i><span id="thinkTxt">La computadora está pensando…</span></div>
+  <div id="toast"></div>
+  <button id="emoBtn" hidden aria-label="Mandar un emote">😀</button>
+  <div id="emoPal" hidden></div>
+  <div id="emoOp" class="emo op" aria-live="polite"></div>
+  <div id="emoMe" class="emo me"></div>
+  <div id="camBtns"><button id="bFlip" title="Ver desde el otro lado">Girar vista</button><button id="bView" title="Volver a la vista completa">Vista completa</button></div>
+</div>
+
+<style>
+#panel{background:var(--felt);border-left:1px solid var(--line);overflow-y:auto;display:flex;flex-direction:column}
+#panel>header{padding:16px 18px 12px;background:var(--wood);background:linear-gradient(180deg,#80502e,#6b4226);display:flex;align-items:center;gap:12px;justify-content:space-between}
+#panel>header h1{font-size:30px}
+#panel>header h1 span{display:block;font-size:15px;font-family:"Alegreya Sans";font-weight:500;opacity:.85;margin-top:3px}
+#turn{display:flex;align-items:center;gap:8px;font-weight:700;background:rgba(0,0,0,.25);padding:6px 12px;border-radius:999px;white-space:nowrap;font-size:15px}
+#turn i{width:14px;height:14px;border-radius:50%;border:2px solid #000;background:#fff}
+#turn.b i{background:#222;border-color:#999}
+.sec{padding:14px 18px;border-bottom:1px solid var(--line)}
+.lbl{font-size:13px;color:var(--mute);font-weight:700;margin-bottom:6px}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tools[hidden]{display:none}
+.tools button{background:var(--card2);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:6px;font-weight:700;font-size:15px}
+.tools button[aria-pressed=true]{background:var(--gold);color:#1b1206;border-color:var(--gold)}
+.tools button.main{background:var(--gold);color:#1b1206;border-color:var(--gold)}
+</style>
+<aside id="panel">
+  <header><h1>Ajedrez 3D<span id="modeLbl">El Maestro</span></h1><div id="turn"><i></i><span id="turnTxt">Blancas</span></div></header>
+
+<style>
+#lessonCard{background:var(--card)}
+#lessonCard[hidden]{display:none}
+.lc-top{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--mute);font-weight:700;margin-bottom:6px}
+.lc-top button{background:none;border:1px solid var(--line);border-radius:8px;padding:4px 10px;min-height:34px}
+#lessonCard h2{font-size:28px;margin:2px 0 8px;color:var(--gold)}
+.lc-text{font-size:16.5px}
+.lc-text p{margin:0 0 8px}
+.goal{margin-top:10px;background:rgba(242,182,50,.12);border-left:4px solid var(--gold);padding:8px 12px;border-radius:0 8px 8px 0;font-weight:500}
+.dots{display:flex;gap:4px;margin:10px 0 4px;flex-wrap:wrap}
+.dots i{flex:1 1 10px;height:6px;border-radius:3px;background:var(--line)}
+.dots i.done{background:var(--green)}
+.dots i.cur{background:var(--gold)}
+.lc-nav{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px;margin-top:12px}
+.lc-nav button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card2);font-weight:700}
+.lc-nav button.primary{background:var(--gold);color:#1b1206;border-color:var(--gold)}
+.lc-nav button.glow{animation:gl 1s infinite alternate}
+@keyframes gl{to{box-shadow:0 0 0 6px rgba(242,182,50,.35)}}
+</style>
+  <section id="lessonCard" class="sec" hidden></section>
+
+<style>
+#teacher{background:linear-gradient(180deg,#1c4033,var(--felt))}
+.tch{display:flex;gap:12px;align-items:flex-start}
+.av{flex:none;width:46px;height:46px;border-radius:50%;background:var(--gold);display:grid;place-items:center;color:#1b1206;font:800 26px "Alegreya SC",serif;box-shadow:0 0 0 3px rgba(242,182,50,.3)}
+#tmain{flex:1}
+.msg{font-size:16px}
+.msg .mh{font-weight:700;font-size:17px}
+.msg .mh .san{background:rgba(255,255,255,.1);border-radius:6px;padding:1px 7px;font-family:ui-monospace,Menlo,monospace;font-size:15px;margin-left:4px}
+.msg .sub{color:var(--mute);font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chip{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:14px;font-weight:700}
+.chip.k-mate,.chip.k-check{background:#5a1d1a;border-color:var(--red);color:#ffd9d4}
+.chip.k-cap{background:#4a2f12;border-color:#d9822b}
+.chip.k-good{background:#123f2e;border-color:var(--green)}
+.chip.k-special{background:#3a2f0c;border-color:var(--gold)}
+.msg ul{margin:4px 0 0;padding-left:20px}
+.msg li{margin:3px 0}
+.msg .warn{margin-top:8px;background:rgba(255,107,94,.13);border-left:4px solid var(--red);padding:7px 10px;border-radius:0 8px 8px 0}
+.msg .good{margin-top:8px;background:rgba(67,227,160,.12);border-left:4px solid var(--green);padding:7px 10px;border-radius:0 8px 8px 0}
+.msg.big .mh{font-size:20px;color:var(--gold)}
+#tip{margin-top:10px;font-size:15.5px;color:#dfe9e1;background:rgba(124,192,255,.1);border-left:4px solid var(--blue);padding:7px 10px;border-radius:0 8px 8px 0}
+#tip:empty{display:none}
+</style>
+  <section id="teacher" class="sec" aria-live="polite">
+    <div class="tch"><div class="av" aria-hidden="true">M</div><div id="tmain"><div class="msg"><div class="mh">¡Hola! Soy tu maestro de ajedrez.</div><div class="sub">Elige un modo en el menú para comenzar.</div></div></div></div>
+    <div id="tip"></div>
+  </section>
+
+  <section class="sec">
+    <div class="tools" id="toolsOn" hidden>
+      <button id="bDraw">Ofrecer tablas</button>
+      <button id="bResign">Rendirse</button>
+      <button id="bMoves2" aria-pressed="true">Ver jugadas</button>
+      <button id="bSound2" aria-pressed="true">Sonido</button>
+      <button id="bLeave" class="main" style="grid-column:span 2">Salir a la sala</button>
+    </div>
+    <div class="tools" id="toolsOff">
+      <button id="bHint" class="main">Pista</button>
+      <button id="bUndo">Deshacer</button>
+      <button id="bMoves" aria-pressed="true">Ver jugadas</button>
+      <button id="bSound" aria-pressed="true">Sonido</button>
+      <button id="bLessons">Lecciones</button>
+      <button id="bMenu">Menú</button>
+    </div>
+  </section>
+
+<style>
+#evalSec[hidden]{display:none}
+.evbar{height:16px;border-radius:8px;background:#26262b;overflow:hidden;border:1px solid var(--line)}
+.evbar i{display:block;height:100%;width:50%;background:linear-gradient(90deg,#fff,#efe4cf);transition:width .6s}
+#evTxt{font-size:14.5px;color:var(--mute);margin-top:5px}
+.capRow{display:flex;align-items:center;gap:8px;font-size:15px;min-height:30px}
+.capRow span.g{font-size:24px;letter-spacing:-2px;line-height:1}
+.capRow b{color:var(--gold);font-size:14px}
+#moves{display:grid;grid-template-columns:38px 1fr 1fr;gap:2px 8px;font-family:ui-monospace,Menlo,monospace;font-size:14.5px;max-height:150px;overflow-y:auto}
+#moves .n{color:var(--mute)}
+#log .msg{padding:10px 0;border-bottom:1px dashed var(--line);font-size:15px;opacity:.85}
+#log .msg:last-child{border:0}
+#log:empty::before{content:"Aquí aparecerá el historial de explicaciones.";color:var(--mute);font-size:14.5px}
+footer{margin-top:auto;padding:14px 18px;font-size:13px;color:var(--mute);text-align:center}
+footer b{color:var(--gold)}
+</style>
+  <section id="evalSec" class="sec">
+    <div class="lbl">¿Quién va ganando?</div>
+    <div class="evbar"><i id="evFill"></i></div>
+    <div id="evTxt">Posición igualada</div>
+  </section>
+  <section id="capSec" class="sec">
+    <div class="lbl">Piezas capturadas</div>
+    <div class="capRow">Blancas: <span class="g" id="capW"></span><b id="advW"></b></div>
+    <div class="capRow">Negras: <span class="g" id="capB"></span><b id="advB"></b></div>
+  </section>
+  <section class="sec">
+    <div class="lbl">Jugadas de la partida</div>
+    <div id="moves"></div>
+  </section>
+  <section class="sec">
+    <div class="lbl">Explicaciones anteriores</div>
+    <div id="log"></div>
+  </section>
+  <footer>powered by <b>elprofe chan</b></footer>
+</aside>
+</div>
+
+<style>
+.ovl{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:rgba(6,18,13,.72);backdrop-filter:blur(3px);overflow-y:auto}
+.ovl[hidden]{display:none}
+.box{background:var(--felt);border:1px solid var(--line);border-radius:18px;padding:24px;max-width:900px;width:100%;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+#menu .box{background:linear-gradient(160deg,#173f30,#0f2a21 60%)}
+#menu h1{font-size:clamp(38px,6vw,56px);color:var(--ink)}
+#menu h1 span{color:var(--gold)}
+#menu .intro{font-size:17px;color:#d9e3da;max-width:640px;margin:10px 0 18px}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.card{text-align:left;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:6px;transition:transform .15s,border-color .15s;min-height:190px}
+.card:hover{transform:translateY(-3px);border-color:var(--gold)}
+.card h3{font-size:24px}
+.card p{margin:0;font-size:15px;color:#d0dcd2;flex:1}
+.pips{display:flex;gap:4px}
+.pips i{width:22px;height:7px;border-radius:4px;background:var(--line)}
+.pips i.on{background:var(--gold)}
+.card.online{width:100%;margin-top:12px;min-height:0;background:linear-gradient(120deg,#1f5a8a,#163f63);border-color:#3f7fb5}
+.card.online:hover{border-color:var(--gold)}
+.card.learn{background:linear-gradient(160deg,#6b4226,#4a2c18);border-color:#9b6a43}
+.card .tag{align-self:flex-start;background:var(--gold);color:#1b1206;font-weight:800;font-size:12.5px;border-radius:999px;padding:2px 9px}
+.opts{display:flex;flex-wrap:wrap;gap:18px;margin-top:18px;align-items:center}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{background:transparent;border:0;padding:8px 14px;min-height:44px;font-weight:700}
+.seg button[aria-pressed=true]{background:var(--gold);color:#1b1206}
+.opts .l{font-size:14px;color:var(--mute);font-weight:700;margin-bottom:4px}
+#bContinue{margin-top:16px;background:none;border:1px solid var(--gold);color:var(--gold);border-radius:10px;padding:8px 16px;min-height:44px;font-weight:700}
+#bContinue[hidden]{display:none}
+.sign{margin-top:18px;font-size:13px;color:var(--mute)}
+.sign b{color:var(--gold)}
+@media(max-width:860px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.card{min-height:0}}
+@media(max-width:560px){.box{padding:18px}.cards{grid-template-columns:minmax(0,1fr)}.card{padding:12px 14px}.card h3{font-size:21px}#menu .intro{font-size:16px}}
+</style>
+<div id="menu" class="ovl">
+  <div class="box">
+    <h1>Ajedrez 3D · <span>El Maestro</span></h1>
+    <p class="intro">Aprende desde cero con lecciones paso a paso y después reta a la computadora. El maestro te explica cada jugada: qué tipo de jugada es y por qué se hizo.</p>
+    <div class="cards">
+      <button class="card learn" data-lv="aprendizaje"><span class="tag">Empieza aquí</span><h3>Aprendizaje</h3><p>Tutorial paso a paso: el tablero, cada pieza, jaque, enroque, coronación, jaque mate y una partida guiada.</p><div class="pips"><i class="on"></i><i></i><i></i><i></i></div></button>
+      <button class="card" data-lv="bajo"><h3>Nivel bajo</h3><p>La computadora juega sencillo y a veces se equivoca. Ideal para practicar lo aprendido.</p><div class="pips"><i class="on"></i><i class="on"></i><i></i><i></i></div></button>
+      <button class="card" data-lv="medio"><h3>Nivel medio</h3><p>Calcula unas 3 jugadas adelante y aprovecha las piezas que dejes sin defensa.</p><div class="pips"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div></button>
+      <button class="card" data-lv="avanzado"><h3>Nivel avanzado</h3><p>Piensa hasta 6 jugadas adelante. Un verdadero reto para quien ya domina lo básico.</p><div class="pips"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div></button>
+    </div>
+    <button id="bOnline" class="card online"><span class="tag">Nuevo</span><h3>Jugar en línea</h3><p>Reta a tus compañeros desde casa o desde el aula de cómputo. ¡Con emotes, sonidos y reacciones durante la partida!</p></button>
+    <div class="opts">
+      <div><div class="l">Juegas con (niveles bajo, medio y avanzado)</div><div class="seg" id="segColor"><button data-v="w" aria-pressed="true">Blancas</button><button data-v="b" aria-pressed="false">Negras</button><button data-v="r" aria-pressed="false">Al azar</button></div></div>
+      <div><div class="l">Velocidad de la computadora al mover</div><div class="seg" id="segSpeed"><button data-v="1.45" aria-pressed="true">Lenta</button><button data-v="1" aria-pressed="false">Normal</button><button data-v="0.6" aria-pressed="false">Rápida</button></div></div>
+    </div>
+    <button id="bContinue" hidden>Continuar la partida actual</button>
+    <div class="sign">powered by <b>elprofe chan</b></div>
+  </div>
+</div>
+
+<style>
+#lessonList .box{max-width:720px}
+#lessonList h2{font-size:30px;margin-bottom:12px}
+.ll{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ll button{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;display:flex;gap:10px;align-items:center}
+.ll button .n{flex:none;width:28px;height:28px;border-radius:50%;background:var(--line);display:grid;place-items:center;font-weight:800;font-size:14px}
+.ll button.done .n{background:var(--green);color:#06281b}
+.ll button.cur{border-color:var(--gold)}
+.row-end{display:flex;justify-content:flex-end;margin-top:14px;gap:8px}
+.btn{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:8px 16px;min-height:44px;font-weight:700}
+.btn.primary{background:var(--gold);color:#1b1206;border-color:var(--gold)}
+#promo .box,#over .box{max-width:460px;text-align:center}
+#promo h2,#over h2{font-size:30px;margin-bottom:8px}
+.pr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.pr button{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 4px;min-height:44px;display:flex;flex-direction:column;align-items:center;font-weight:700}
+.pr button span{font-size:40px;line-height:1.1}
+#over p{font-size:17px;color:#dce6de}
+#over .row-end{justify-content:center;flex-wrap:wrap}
+</style>
+<style>
+#lobby .box{max-width:640px}
+#lobby h2{font-size:32px}
+.lb-sub{color:var(--mute);margin:4px 0 12px}
+#lbNote{background:rgba(124,192,255,.12);border-left:4px solid var(--blue);padding:8px 12px;border-radius:0 8px 8px 0;margin-bottom:12px}
+#lbNote[hidden]{display:none}
+.pf{display:grid;gap:12px}
+.pf p{margin:0}
+.pf label{display:grid;gap:4px;font-weight:700;font-size:15px}
+.pf input,.pf select{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0c2019;color:var(--ink);min-height:44px}
+.me-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#888;margin:0 6px 0 10px}
+.dot.on{background:var(--green);box-shadow:0 0 0 3px rgba(67,227,160,.25)}
+.lnk{background:none;border:0;color:var(--gold);text-decoration:underline;min-height:44px}
+.out{display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(242,182,50,.12);border:1px solid var(--gold);border-radius:12px;padding:8px 12px;margin-bottom:10px;flex-wrap:wrap}
+.flt{display:flex;gap:8px;margin-bottom:10px}
+.flt button{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;min-height:40px;font-weight:700}
+.flt button[aria-pressed=true]{background:var(--gold);color:#1b1206;border-color:var(--gold)}
+.pl{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:46vh;overflow-y:auto}
+.pl li{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.av2{flex:none;width:40px;height:40px;border-radius:50%;background:var(--wood);display:grid;place-items:center;font:800 20px "Alegreya SC",serif}
+.nm{flex:1;display:flex;flex-direction:column;line-height:1.2}
+.nm small{color:var(--mute)}
+.st{font-size:13px;font-weight:700;color:var(--green)}
+.st.busy{color:var(--mute)}
+.pl .btn[disabled]{opacity:.45;cursor:default}
+.empty{color:var(--mute);text-align:center;padding:18px 6px}
+#retoBox,#confirm{z-index:30}
+.rb{background:var(--felt);border:2px solid var(--gold);border-radius:18px;padding:22px;max-width:420px;width:100%;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.6);animation:rbIn .4s}
+@keyframes rbIn{from{transform:scale(.7);opacity:0}}
+.rb-t{font:800 32px "Alegreya SC",serif;color:var(--gold)}
+.rb .row-end{justify-content:center}
+@media(max-width:560px){.pl li{flex-wrap:wrap}.pl li .btn{flex:1 1 100%}}
+</style>
+<div id="lobby" class="ovl" hidden><div class="box"><h2>Jugar en línea</h2><p class="lb-sub">Elige a un compañero conectado y mándale un reto.</p><div id="lbNote" hidden></div><div id="lbBody"></div><div class="row-end"><button class="btn" id="lbBack">Volver al menú</button></div><div class="sign">powered by <b>elprofe chan</b></div></div></div>
+<div id="retoBox" class="ovl" hidden></div>
+<div id="confirm" class="ovl" hidden><div class="box" style="max-width:420px;text-align:center"><h2 id="cfT" style="font-size:28px;margin-bottom:6px"></h2><p id="cfP"></p><div class="row-end" style="justify-content:center"><button class="btn" id="cfNo">Cancelar</button><button class="btn primary" id="cfOk">Aceptar</button></div></div></div>
+<div id="lessonList" class="ovl" hidden><div class="box"><h2>Lecciones</h2><div class="ll" id="llGrid"></div><div class="row-end"><button class="btn" id="llClose">Cerrar</button></div></div></div>
+<div id="promo" class="ovl" hidden><div class="box"><h2>¡Coronación!</h2><p>Tu peón llegó al final del tablero. Elige en qué pieza se convierte (casi siempre conviene la dama).</p><div class="pr" id="prBtns"></div></div></div>
+<div id="over" class="ovl" hidden><div class="box"><h2 id="ovT"></h2><p id="ovP"></p><div class="row-end"><button class="btn primary" id="ovAgain">Revancha</button><button class="btn" id="ovLook">Ver tablero</button><button class="btn" id="ovMenu">Menú</button></div></div></div>
+
+<script id="engine">
+var ENG = (function () {
+  'use strict';
+  var START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  var VAL = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
+  var PV = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
+  var KN = [], KG = [], RR = [], RB = [], CM = [];
+  function inb(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }
+  for (var s = 0; s < 64; s++) {
+    var r = s >> 3, c = s & 7;
+    KN[s] = []; KG[s] = []; RR[s] = []; RB[s] = []; CM[s] = 15;
+    [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]].forEach(function (d) { if (inb(r + d[0], c + d[1])) KN[s].push((r + d[0]) * 8 + c + d[1]); });
+    [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]].forEach(function (d) { if (inb(r + d[0], c + d[1])) KG[s].push((r + d[0]) * 8 + c + d[1]); });
+    [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(function (d) { var a = [], rr = r + d[0], cc = c + d[1]; while (inb(rr, cc)) { a.push(rr * 8 + cc); rr += d[0]; cc += d[1]; } if (a.length) RR[s].push(a); });
+    [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(function (d) { var a = [], rr = r + d[0], cc = c + d[1]; while (inb(rr, cc)) { a.push(rr * 8 + cc); rr += d[0]; cc += d[1]; } if (a.length) RB[s].push(a); });
+  }
+  CM[60] = 12; CM[63] = 14; CM[56] = 13; CM[4] = 3; CM[7] = 11; CM[0] = 7;
+
+  var PST = {
+    p: [0, 0, 0, 0, 0, 0, 0, 0, 50, 50, 50, 50, 50, 50, 50, 50, 10, 10, 20, 30, 30, 20, 10, 10, 5, 5, 10, 25, 25, 10, 5, 5, 0, 0, 0, 20, 20, 0, 0, 0, 5, -5, -10, 0, 0, -10, -5, 5, 5, 10, 10, -20, -20, 10, 10, 5, 0, 0, 0, 0, 0, 0, 0, 0],
+    n: [-50, -40, -30, -30, -30, -30, -40, -50, -40, -20, 0, 0, 0, 0, -20, -40, -30, 0, 10, 15, 15, 10, 0, -30, -30, 5, 15, 20, 20, 15, 5, -30, -30, 0, 15, 20, 20, 15, 0, -30, -30, 5, 10, 15, 15, 10, 5, -30, -40, -20, 0, 5, 5, 0, -20, -40, -50, -40, -30, -30, -30, -30, -40, -50],
+    b: [-20, -10, -10, -10, -10, -10, -10, -20, -10, 0, 0, 0, 0, 0, 0, -10, -10, 0, 5, 10, 10, 5, 0, -10, -10, 5, 5, 10, 10, 5, 5, -10, -10, 0, 10, 10, 10, 10, 0, -10, -10, 10, 10, 10, 10, 10, 10, -10, -10, 5, 0, 0, 0, 0, 5, -10, -20, -10, -10, -10, -10, -10, -10, -20],
+    r: [0, 0, 0, 0, 0, 0, 0, 0, 5, 10, 10, 10, 10, 10, 10, 5, -5, 0, 0, 0, 0, 0, 0, -5, -5, 0, 0, 0, 0, 0, 0, -5, -5, 0, 0, 0, 0, 0, 0, -5, -5, 0, 0, 0, 0, 0, 0, -5, -5, 0, 0, 0, 0, 0, 0, -5, 0, 0, 0, 5, 5, 0, 0, 0],
+    q: [-20, -10, -10, -5, -5, -10, -10, -20, -10, 0, 0, 0, 0, 0, 0, -10, -10, 0, 5, 5, 5, 5, 0, -10, -5, 0, 5, 5, 5, 5, 0, -5, 0, 0, 5, 5, 5, 5, 0, -5, -10, 5, 5, 5, 5, 5, 0, -10, -10, 0, 5, 0, 0, 0, 0, -10, -20, -10, -10, -5, -5, -10, -10, -20],
+    k: [-30, -40, -40, -50, -50, -40, -40, -30, -30, -40, -40, -50, -50, -40, -40, -30, -30, -40, -40, -50, -50, -40, -40, -30, -30, -40, -40, -50, -50, -40, -40, -30, -20, -30, -30, -40, -40, -30, -30, -20, -10, -20, -20, -20, -20, -20, -20, -10, 20, 20, 0, 0, 0, 0, 20, 20, 20, 30, 10, 0, 0, 10, 30, 20],
+    ke: [-50, -40, -30, -20, -20, -30, -40, -50, -30, -20, -10, 0, 0, -10, -20, -30, -30, -10, 20, 30, 30, 20, -10, -30, -30, -10, 30, 40, 40, 30, -10, -30, -30, -10, 30, 40, 40, 30, -10, -30, -30, -10, 20, 30, 30, 20, -10, -30, -30, -30, 0, 0, 0, 0, -30, -30, -50, -30, -30, -30, -30, -30, -30, -50]
+  };
+
+  function sqIdx(n) { return (8 - (+n[1])) * 8 + (n.charCodeAt(0) - 97); }
+  function sqName(s) { return 'abcdefgh'[s & 7] + (8 - (s >> 3)); }
+  function isW(p) { return p < 'a'; }
+  function M(f, t, p, c, pr, fl) { return { f: f, t: t, p: p, c: c || null, pr: pr || null, fl: fl || 0 }; }
+
+  function Pos(fen) { this.load(fen || START); }
+  Pos.prototype.load = function (fen) {
+    var f = fen.trim().split(/\s+/), s = 0, i, ch;
+    this.b = new Array(64).fill(null);
+    for (i = 0; i < f[0].length; i++) { ch = f[0][i]; if (ch === '/') continue; if (ch >= '1' && ch <= '8') { s += +ch; continue; } this.b[s++] = ch; }
+    this.w = (f[1] || 'w') === 'w';
+    var c = f[2] || '-'; this.cr = 0;
+    if (c.indexOf('K') >= 0) this.cr |= 1; if (c.indexOf('Q') >= 0) this.cr |= 2; if (c.indexOf('k') >= 0) this.cr |= 4; if (c.indexOf('q') >= 0) this.cr |= 8;
+    this.ep = (f[3] && f[3] !== '-') ? sqIdx(f[3]) : -1;
+    this.half = +(f[4] || 0); this.full = +(f[5] || 1);
+    this.ks = [-1, -1];
+    for (i = 0; i < 64; i++) { if (this.b[i] === 'K') this.ks[0] = i; else if (this.b[i] === 'k') this.ks[1] = i; }
+    this.st = []; this.keys = [this.key()];
+  };
+  Pos.prototype.key = function () { return this.b.map(function (p) { return p || '.'; }).join('') + (this.w ? 'w' : 'b') + this.cr + '_' + this.ep; };
+  Pos.prototype.fen = function () {
+    var out = '', e = 0;
+    for (var s = 0; s < 64; s++) {
+      var p = this.b[s];
+      if (!p) e++; else { if (e) { out += e; e = 0; } out += p; }
+      if ((s & 7) === 7) { if (e) { out += e; e = 0; } if (s < 63) out += '/'; }
+    }
+    var cr = (this.cr & 1 ? 'K' : '') + (this.cr & 2 ? 'Q' : '') + (this.cr & 4 ? 'k' : '') + (this.cr & 8 ? 'q' : '');
+    return out + ' ' + (this.w ? 'w' : 'b') + ' ' + (cr || '-') + ' ' + (this.ep >= 0 ? sqName(this.ep) : '-') + ' ' + this.half + ' ' + this.full;
+  };
+  Pos.prototype.attacked = function (s, byW) {
+    var b = this.b, r = s >> 3, c = s & 7, i, j, t, p, ray;
+    if (byW) { if (r < 7) { if (c > 0 && b[s + 7] === 'P') return true; if (c < 7 && b[s + 9] === 'P') return true; } }
+    else { if (r > 0) { if (c > 0 && b[s - 9] === 'p') return true; if (c < 7 && b[s - 7] === 'p') return true; } }
+    var N = byW ? 'N' : 'n', K = byW ? 'K' : 'k', R = byW ? 'R' : 'r', B = byW ? 'B' : 'b', Q = byW ? 'Q' : 'q';
+    for (i = 0; i < KN[s].length; i++) if (b[KN[s][i]] === N) return true;
+    for (i = 0; i < KG[s].length; i++) if (b[KG[s][i]] === K) return true;
+    for (i = 0; i < RR[s].length; i++) { ray = RR[s][i]; for (j = 0; j < ray.length; j++) { p = b[ray[j]]; if (p) { if (p === R || p === Q) return true; break; } } }
+    for (i = 0; i < RB[s].length; i++) { ray = RB[s][i]; for (j = 0; j < ray.length; j++) { p = b[ray[j]]; if (p) { if (p === B || p === Q) return true; break; } } }
+    return false;
+  };
+  Pos.prototype.inCheck = function (w) { var k = this.ks[w ? 0 : 1]; return k >= 0 && this.attacked(k, !w); };
+  Pos.prototype.gen = function (caps) {
+    var b = this.b, w = this.w, mv = [], s, p, t, i, j, d, q, ray;
+    for (s = 0; s < 64; s++) {
+      p = b[s]; if (!p || isW(p) !== w) continue;
+      t = p.toLowerCase();
+      if (t === 'p') this.genPawn(s, p, mv, caps);
+      else if (t === 'n' || t === 'k') {
+        var L = t === 'n' ? KN[s] : KG[s];
+        for (i = 0; i < L.length; i++) { d = L[i]; q = b[d]; if (!q) { if (!caps) mv.push(M(s, d, p)); } else if (isW(q) !== w) mv.push(M(s, d, p, q)); }
+        if (t === 'k' && !caps) this.genCastle(s, p, mv);
+      } else {
+        var rays = t === 'b' ? RB[s] : t === 'r' ? RR[s] : RB[s].concat(RR[s]);
+        for (i = 0; i < rays.length; i++) {
+          ray = rays[i];
+          for (j = 0; j < ray.length; j++) { d = ray[j]; q = b[d]; if (!q) { if (!caps) mv.push(M(s, d, p)); } else { if (isW(q) !== w) mv.push(M(s, d, p, q)); break; } }
+        }
+      }
+    }
+    return mv;
+  };
+  Pos.prototype.genPawn = function (s, p, mv, caps) {
+    var b = this.b, w = this.w, dir = w ? -8 : 8, r = s >> 3, c = s & 7, startR = w ? 6 : 1, lastR = w ? 0 : 7, one = s + dir, k, t, q, dc;
+    var PR = ['q', 'r', 'b', 'n'];
+    if (one >= 0 && one < 64 && !b[one]) {
+      if ((one >> 3) === lastR) { for (k = 0; k < 4; k++) mv.push(M(s, one, p, null, PR[k])); }
+      else if (!caps) { mv.push(M(s, one, p)); if (r === startR && !b[one + dir]) mv.push(M(s, one + dir, p, null, null, 1)); }
+    }
+    for (dc = -1; dc <= 1; dc += 2) {
+      if (c + dc < 0 || c + dc > 7) continue;
+      t = one + dc; if (t < 0 || t > 63) continue; q = b[t];
+      if (q && isW(q) !== w) {
+        if ((t >> 3) === lastR) { for (k = 0; k < 4; k++) mv.push(M(s, t, p, q, PR[k])); } else mv.push(M(s, t, p, q));
+      } else if (!q && t === this.ep && b[t - dir] === (w ? 'p' : 'P')) mv.push(M(s, t, p, w ? 'p' : 'P', null, 2));
+    }
+  };
+  Pos.prototype.genCastle = function (s, p, mv) {
+    var b = this.b, cr = this.cr, self = this;
+    function a(x) { return self.attacked(x, !self.w); }
+    if (p === 'K' && s === 60) {
+      if ((cr & 1) && !b[61] && !b[62] && b[63] === 'R' && !a(60) && !a(61) && !a(62)) mv.push(M(60, 62, 'K', null, null, 3));
+      if ((cr & 2) && !b[59] && !b[58] && !b[57] && b[56] === 'R' && !a(60) && !a(59) && !a(58)) mv.push(M(60, 58, 'K', null, null, 4));
+    } else if (p === 'k' && s === 4) {
+      if ((cr & 4) && !b[5] && !b[6] && b[7] === 'r' && !a(4) && !a(5) && !a(6)) mv.push(M(4, 6, 'k', null, null, 3));
+      if ((cr & 8) && !b[3] && !b[2] && !b[1] && b[0] === 'r' && !a(4) && !a(3) && !a(2)) mv.push(M(4, 2, 'k', null, null, 4));
+    }
+  };
+  Pos.prototype.make = function (m) {
+    var b = this.b;
+    this.st.push({ m: m, cr: this.cr, ep: this.ep, half: this.half, k0: this.ks[0], k1: this.ks[1] });
+    b[m.f] = null;
+    if (m.fl === 2) b[m.t + (this.w ? 8 : -8)] = null;
+    b[m.t] = m.pr ? (this.w ? m.pr.toUpperCase() : m.pr) : m.p;
+    if (m.fl === 3) { if (this.w) { b[63] = null; b[61] = 'R'; } else { b[7] = null; b[5] = 'r'; } }
+    else if (m.fl === 4) { if (this.w) { b[56] = null; b[59] = 'R'; } else { b[0] = null; b[3] = 'r'; } }
+    if (m.p === 'K') this.ks[0] = m.t; else if (m.p === 'k') this.ks[1] = m.t;
+    this.cr &= CM[m.f] & CM[m.t];
+    this.ep = m.fl === 1 ? (m.f + m.t) >> 1 : -1;
+    this.half = (m.c || m.p === 'P' || m.p === 'p') ? 0 : this.half + 1;
+    if (!this.w) this.full++;
+    this.w = !this.w;
+  };
+  Pos.prototype.unmake = function () {
+    var u = this.st.pop(), m = u.m, b = this.b;
+    this.w = !this.w; if (!this.w) this.full--;
+    b[m.f] = m.p; b[m.t] = null;
+    if (m.fl === 2) b[m.t + (this.w ? 8 : -8)] = m.c; else if (m.c) b[m.t] = m.c;
+    if (m.fl === 3) { if (this.w) { b[61] = null; b[63] = 'R'; } else { b[5] = null; b[7] = 'r'; } }
+    else if (m.fl === 4) { if (this.w) { b[59] = null; b[56] = 'R'; } else { b[3] = null; b[0] = 'r'; } }
+    this.cr = u.cr; this.ep = u.ep; this.half = u.half; this.ks[0] = u.k0; this.ks[1] = u.k1;
+  };
+  Pos.prototype.play = function (m) { this.make(m); this.keys.push(this.key()); };
+  Pos.prototype.undo = function () { this.unmake(); this.keys.pop(); };
+  Pos.prototype.legal = function () {
+    var out = [], w = this.w, ms = this.gen(false);
+    for (var i = 0; i < ms.length; i++) { this.make(ms[i]); if (!this.inCheck(w)) out.push(ms[i]); this.unmake(); }
+    return out;
+  };
+  Pos.prototype.insufficient = function () {
+    var minors = [], s, p;
+    for (s = 0; s < 64; s++) { p = this.b[s]; if (!p || p === 'K' || p === 'k') continue; var t = p.toLowerCase(); if (t === 'p' || t === 'r' || t === 'q') return false; minors.push({ t: t, s: s }); }
+    if (minors.length <= 1) return true;
+    if (minors.length === 2 && minors[0].t === 'b' && minors[1].t === 'b') {
+      var c0 = ((minors[0].s >> 3) + (minors[0].s & 7)) & 1, c1 = ((minors[1].s >> 3) + (minors[1].s & 7)) & 1;
+      return c0 === c1;
+    }
+    return false;
+  };
+  Pos.prototype.status = function () {
+    if (!this.legal().length) return this.inCheck(this.w) ? 'mate' : 'stalemate';
+    if (this.half >= 100) return 'fifty';
+    var k = this.keys[this.keys.length - 1], n = 0;
+    for (var i = 0; i < this.keys.length; i++) if (this.keys[i] === k) n++;
+    if (n >= 3) return 'repetition';
+    if (this.ks[0] >= 0 && this.ks[1] >= 0 && this.insufficient()) return 'material';
+    return null;
+  };
+  Pos.prototype.evaluate = function () {
+    var b = this.b, sc = 0, s, p, t, w, idx, npm = 0, mat = [0, 0], bish = [0, 0], q = 0;
+    for (s = 0; s < 64; s++) { p = b[s]; if (!p) continue; t = p.toLowerCase(); if (t !== 'p' && t !== 'k') npm += VAL[t]; if (t === 'q') q++; }
+    var end = q === 0 || npm <= 2600;
+    for (s = 0; s < 64; s++) {
+      p = b[s]; if (!p) continue; t = p.toLowerCase(); w = isW(p);
+      idx = w ? s : ((7 - (s >> 3)) * 8 + (s & 7));
+      var v = VAL[t] + (t === 'k' ? (end ? PST.ke[idx] : PST.k[idx]) : PST[t][idx]);
+      if (t === 'b') bish[w ? 0 : 1]++;
+      mat[w ? 0 : 1] += VAL[t];
+      sc += w ? v : -v;
+    }
+    if (bish[0] >= 2) sc += 30; if (bish[1] >= 2) sc -= 30;
+    if (end && Math.abs(mat[0] - mat[1]) >= 400 && this.ks[0] >= 0 && this.ks[1] >= 0) {
+      var winW = mat[0] > mat[1], lk = this.ks[winW ? 1 : 0], wk = this.ks[winW ? 0 : 1];
+      var lr = lk >> 3, lc = lk & 7, cd = Math.max(3 - lr, lr - 4) + Math.max(3 - lc, lc - 4);
+      var dist = Math.abs(lr - (wk >> 3)) + Math.abs(lc - (wk & 7));
+      var bonus = cd * 12 + (14 - dist) * 5;
+      sc += winW ? bonus : -bonus;
+    }
+    return this.w ? sc : -sc;
+  };
+
+  var MATE = 100000, INF = 1e9, STOP = { stop: true };
+  function Searcher(pos, deadline) { this.p = pos; this.dl = deadline; this.nodes = 0; this.killers = []; }
+  Searcher.prototype.tick = function () { if ((++this.nodes & 1023) === 0 && Date.now() > this.dl) throw STOP; };
+  Searcher.prototype.score = function (m, ply, pv) {
+    if (pv && m.f === pv.f && m.t === pv.t && m.pr === pv.pr) return 1e7;
+    var s = 0;
+    if (m.c) s += 1e5 + VAL[m.c.toLowerCase()] * 10 - VAL[m.p.toLowerCase()] / 10;
+    if (m.pr) s += 9e4 + VAL[m.pr];
+    var k = this.killers[ply];
+    if (!m.c && k && k.f === m.f && k.t === m.t) s += 5e4;
+    return s;
+  };
+  Searcher.prototype.order = function (ms, ply, pv) {
+    var self = this;
+    for (var i = 0; i < ms.length; i++) ms[i]._s = self.score(ms[i], ply, pv);
+    ms.sort(function (a, b) { return b._s - a._s; });
+    return ms;
+  };
+  Searcher.prototype.qs = function (a, b, ply) {
+    this.tick();
+    var p = this.p, st = p.evaluate();
+    if (st >= b) return b;
+    if (st > a) a = st;
+    if (ply > 30) return st;
+    var ms = this.order(p.gen(true), ply, null);
+    for (var i = 0; i < ms.length; i++) {
+      var m = ms[i];
+      if (m.c && !m.pr && st + VAL[m.c.toLowerCase()] + 200 < a) continue;
+      p.make(m);
+      if (p.inCheck(!p.w)) { p.unmake(); continue; }
+      var s = -this.qs(-b, -a, ply + 1);
+      p.unmake();
+      if (s >= b) return b;
+      if (s > a) a = s;
+    }
+    return a;
+  };
+  Searcher.prototype.neg = function (d, a, b, ply) {
+    var p = this.p;
+    var inC = p.inCheck(p.w);
+    if (inC && ply < 10) d++;
+    if (d <= 0) return this.qs(a, b, ply);
+    this.tick();
+    var ms = this.order(p.gen(false), ply, null), legal = 0;
+    for (var i = 0; i < ms.length; i++) {
+      var m = ms[i];
+      p.make(m);
+      if (p.inCheck(!p.w)) { p.unmake(); continue; }
+      legal++;
+      var s = -this.neg(d - 1, -b, -a, ply + 1);
+      p.unmake();
+      if (s >= b) { if (!m.c) this.killers[ply] = m; return b; }
+      if (s > a) a = s;
+    }
+    if (!legal) return inC ? -MATE + ply : 0;
+    return a;
+  };
+
+  var LEVELS = {
+    aprendizaje: { depth: 2, time: 900, noise: 90, rnd: 0.12 },
+    bajo: { depth: 1, time: 600, noise: 160, rnd: 0.3 },
+    medio: { depth: 3, time: 1600, noise: 25, rnd: 0 },
+    avanzado: { depth: 6, time: 2600, noise: 0, rnd: 0 },
+    pista: { depth: 4, time: 1400, noise: 0, rnd: 0 }
+  };
+
+  function pack(m) { return { f: m.f, t: m.t, pr: m.pr }; }
+  function think(fen, level) {
+    var o = LEVELS[level] || LEVELS.medio;
+    var p = new Pos(fen), legal = p.legal();
+    if (!legal.length) return null;
+    var noise = o.noise, maxD = o.depth;
+    if (level === 'avanzado' && p.full <= 4) { noise = 12; maxD = 4; }
+    if (o.rnd && Math.random() < o.rnd) {
+      var rm = legal[Math.floor(Math.random() * legal.length)];
+      return { m: pack(rm), score: 0, depth: 0 };
+    }
+    var S = new Searcher(p, Date.now() + o.time), best = null, results = null, depthDone = 0;
+    for (var d = 1; d <= maxD; d++) {
+      try {
+        var res = [], alpha = -INF;
+        var ordered = S.order(legal.slice(), 0, best ? best.m : null);
+        for (var i = 0; i < ordered.length; i++) {
+          var m = ordered[i], s;
+          p.make(m);
+          s = noise ? -S.neg(d - 1, -INF, INF, 1) : -S.neg(d - 1, -INF, -alpha, 1);
+          p.unmake();
+          res.push({ m: m, s: s });
+          if (s > alpha) alpha = s;
+        }
+        results = res; depthDone = d;
+        var top = res.reduce(function (x, y) { return y.s > x.s ? y : x; });
+        best = top;
+        if (Math.abs(top.s) > MATE - 100) break;
+      } catch (e) {
+        if (e !== STOP) throw e;
+        while (p.st.length) p.unmake();
+        break;
+      }
+    }
+    if (!results) { return { m: pack(legal[0]), score: 0, depth: 0 }; }
+    var pick = best;
+    if (noise) {
+      var bs = -INF;
+      results.forEach(function (r) { var v = r.s + (Math.random() * 2 - 1) * noise; if (Math.abs(r.s) > MATE - 100) v = r.s; if (v > bs) { bs = v; pick = r; } });
+    }
+    return { m: pack(pick.m), score: pick.s, best: best.s, depth: depthDone };
+  }
+  function evalQ(pos) {
+    var S = new Searcher(pos, Infinity);
+    var v = S.qs(-INF, INF, 0);
+    return pos.w ? v : -v;
+  }
+  function perft(p, d) {
+    if (d === 0) return 1;
+    var ms = p.legal(), n = 0;
+    if (d === 1) return ms.length;
+    for (var i = 0; i < ms.length; i++) { p.make(ms[i]); n += perft(p, d - 1); p.unmake(); }
+    return n;
+  }
+  // squares attacked by the piece standing on s (ignores pins)
+  function targets(pos, s) {
+    var b = pos.b, p = b[s]; if (!p) return [];
+    var t = p.toLowerCase(), w = isW(p), out = [], r = s >> 3, c = s & 7, i, j, ray;
+    if (t === 'p') { var rr = w ? r - 1 : r + 1; if (rr >= 0 && rr < 8) { if (c > 0) out.push(rr * 8 + c - 1); if (c < 7) out.push(rr * 8 + c + 1); } return out; }
+    if (t === 'n') return KN[s].slice();
+    if (t === 'k') return KG[s].slice();
+    var rays = t === 'b' ? RB[s] : t === 'r' ? RR[s] : RB[s].concat(RR[s]);
+    for (i = 0; i < rays.length; i++) { ray = rays[i]; for (j = 0; j < ray.length; j++) { out.push(ray[j]); if (b[ray[j]]) break; } }
+    return out;
+  }
+  function attackers(pos, s, byW) {
+    var out = [];
+    for (var x = 0; x < 64; x++) { var p = pos.b[x]; if (!p || isW(p) !== byW || x === s) continue; if (targets(pos, x).indexOf(s) >= 0) out.push(x); }
+    return out;
+  }
+  var LET = { n: 'C', b: 'A', r: 'T', q: 'D', k: 'R' };
+  function san(pos, m) {
+    var out;
+    if (m.fl === 3) out = 'O-O'; else if (m.fl === 4) out = 'O-O-O';
+    else {
+      var t = m.p.toLowerCase();
+      if (t === 'p') { out = (m.c ? 'abcdefgh'[m.f & 7] + 'x' : '') + sqName(m.t) + (m.pr ? '=' + LET[m.pr] : ''); }
+      else {
+        var amb = pos.legal().filter(function (o) { return o.p === m.p && o.t === m.t && o.f !== m.f; });
+        var dis = '';
+        if (amb.length) {
+          var sameFile = amb.some(function (o) { return (o.f & 7) === (m.f & 7); }), sameRank = amb.some(function (o) { return (o.f >> 3) === (m.f >> 3); });
+          dis = !sameFile ? 'abcdefgh'[m.f & 7] : !sameRank ? String(8 - (m.f >> 3)) : sqName(m.f);
+        }
+        out = LET[t] + dis + (m.c ? 'x' : '') + sqName(m.t);
+      }
+    }
+    pos.make(m);
+    if (pos.inCheck(pos.w)) out += pos.legal().length ? '+' : '#';
+    pos.unmake();
+    return out;
+  }
+  return { START: START, Pos: Pos, think: think, evalQ: evalQ, perft: perft, targets: targets, attackers: attackers, san: san, sqName: sqName, sqIdx: sqIdx, isW: isW, PV: PV, MATE: MATE };
+})();
+if (typeof module !== 'undefined') module.exports = ENG;
+
+</script>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script>
+setTimeout(function(){ if(!window.__ready){ var l=document.getElementById('loading'); if(l) l.textContent='No se pudo cargar el motor 3D. Revisa tu conexión a internet y recarga la página.'; } }, 15000);
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const $ = id => document.getElementById(id);
+const E = window.ENG;
+const sq = E.sqName, idx = E.sqIdx, PV = E.PV;
+const NAMES = { p: ['peón', 'el', 'un', 'o'], n: ['caballo', 'el', 'un', 'o'], b: ['alfil', 'el', 'un', 'o'], r: ['torre', 'la', 'una', 'a'], q: ['dama', 'la', 'una', 'a'], k: ['rey', 'el', 'un', 'o'] };
+const GLYPH = { P: '♙', N: '♘', B: '♗', R: '♖', Q: '♕', K: '♔', p: '♟', n: '♞', b: '♝', r: '♜', q: '♛', k: '♚' };
+const RULE = {
+  p: 'El peón avanza una casilla hacia adelante (dos en su primer movimiento) y captura en diagonal.',
+  n: 'El caballo salta en forma de L y puede pasar por encima de otras piezas.',
+  b: 'El alfil se mueve en diagonal todas las casillas libres que quiera.',
+  r: 'La torre se mueve en línea recta: hacia adelante, atrás o a los lados.',
+  q: 'La dama combina la torre y el alfil: líneas rectas y diagonales.',
+  k: 'El rey se mueve una casilla en cualquier dirección y nunca puede ir a una casilla atacada.'
+};
+const T = p => p.toLowerCase();
+const nm = p => NAMES[T(p)][0];
+const el = p => NAMES[T(p)][1] + ' ' + nm(p);
+const un = p => NAMES[T(p)][2] + ' ' + nm(p);
+const gs = p => NAMES[T(p)][3];
+const cap = s => s[0].toUpperCase() + s.slice(1);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* ---------------- lessons ---------------- */
+const LESSONS = [
+  { title: 'El tablero', fen: '8/8/8/8/8/8/8/8 w - - 0 1', kind: 'click', target: 'e4',
+    text: '<p>El tablero tiene <b>64 casillas</b> claras y oscuras. Las <b>columnas</b> se nombran con letras de la <b>a</b> a la <b>h</b> y las <b>filas</b> con números del <b>1</b> al <b>8</b>.</p><p>Cada casilla se nombra con su letra y su número, por ejemplo <b>e4</b>. Truco: la esquina inferior derecha de cada jugador siempre es una casilla <b>clara</b>.</p>',
+    goal: 'Toca la casilla e4 (columna e, fila 4).', hint: 'Busca la letra e en el borde del tablero y sube hasta la fila 4.' },
+  { title: 'La posición inicial', fen: E.START, kind: 'click', target: 'd1',
+    text: '<p>Cada jugador empieza con <b>16 piezas</b>: 8 peones, 2 torres, 2 caballos, 2 alfiles, 1 dama y 1 rey. Las <b>blancas siempre mueven primero</b>.</p><p>Torres en las esquinas, luego caballos, luego alfiles. La <b>dama va en la casilla de su color</b>: la dama blanca en casilla clara.</p>',
+    goal: 'Toca la dama blanca (es la que tiene corona con bolitas).', hint: 'La dama blanca está en d1, junto al rey.' },
+  { title: 'El peón', fen: '8/8/8/8/8/8/4P3/8 w - - 0 1', kind: 'stars', stars: ['e4', 'e5', 'e6'],
+    text: '<p>El <b>peón</b> avanza <b>una casilla hacia adelante</b>. En su <b>primer movimiento</b> puede avanzar dos.</p><p>Nunca retrocede. Vale <b>1 punto</b>.</p>',
+    goal: 'Lleva el peón a recoger las 3 estrellas.', hint: 'Toca el peón: los círculos verdes muestran a dónde puede ir. Empieza avanzando dos casillas.' },
+  { title: 'El peón captura', fen: '4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1', kind: 'move', sol: 'e4d5',
+    test: m => m.c && sq(m.t) === 'd5',
+    fail: () => 'El peón no captura hacia adelante: <b>captura en diagonal</b>, una casilla.',
+    text: '<p>El peón se mueve hacia adelante, pero <b>captura en diagonal</b>, una casilla adelante a la izquierda o a la derecha.</p><p>No puede capturar la pieza que tiene justo enfrente: esa lo bloquea.</p>',
+    goal: 'Captura el peón negro de d5.', hint: 'Tu peón en e4 puede capturar en diagonal hacia d5 (anillo rojo).' },
+  { title: 'La torre', fen: '8/8/8/8/8/8/8/R7 w - - 0 1', kind: 'stars', stars: ['a5', 'e5', 'e8'],
+    text: '<p>La <b>torre</b> se mueve en <b>línea recta</b>: hacia adelante, atrás y a los lados, todas las casillas que quiera mientras no haya piezas en el camino.</p><p>Vale <b>5 puntos</b>.</p>',
+    goal: 'Recoge las 3 estrellas con la torre.', hint: 'Sube por la columna a hasta a5, luego ve a la derecha.' },
+  { title: 'El alfil', fen: '8/8/8/8/8/8/8/2B5 w - - 0 1', kind: 'stars', stars: ['f4', 'd6', 'b4'],
+    text: '<p>El <b>alfil</b> se mueve en <b>diagonal</b> todas las casillas que quiera. Por eso siempre se queda en casillas del mismo color.</p><p>Vale <b>3 puntos</b>.</p>',
+    goal: 'Recoge las 3 estrellas con el alfil.', hint: 'Desde c1, la diagonal hacia arriba a la derecha llega a f4.' },
+  { title: 'El caballo', fen: '8/8/8/8/8/8/PPP5/1N6 w - - 0 1', kind: 'stars', stars: ['c3', 'd5', 'f6'],
+    text: '<p>El <b>caballo</b> se mueve en forma de <b>L</b>: dos casillas en una dirección y una hacia un lado.</p><p>Es la <b>única pieza que salta</b> sobre las demás: mira cómo pasa por encima de los peones. Vale <b>3 puntos</b>.</p>',
+    goal: 'Recoge las 3 estrellas con el caballo.', hint: 'Primero salta de b1 a c3, por encima de los peones.' },
+  { title: 'La dama', fen: '8/8/8/8/8/8/8/3Q4 w - - 0 1', kind: 'stars', stars: ['d5', 'g8', 'a2'],
+    text: '<p>La <b>dama</b> es la pieza más poderosa: se mueve como la torre <b>y</b> como el alfil, en línea recta y en diagonal.</p><p>Vale <b>9 puntos</b>. ¡Cuídala mucho!</p>',
+    goal: 'Recoge las 3 estrellas con la dama.', hint: 'Sube por la columna d hasta d5; desde ahí hay una diagonal hacia g8.' },
+  { title: 'El rey', fen: '8/8/8/8/8/8/8/4K3 w - - 0 1', kind: 'stars', stars: ['d2', 'd3', 'e4'],
+    text: '<p>El <b>rey</b> se mueve <b>una sola casilla</b> en cualquier dirección.</p><p>Es la pieza más importante: <b>si lo atrapan, pierdes la partida</b>. Por eso nunca puede moverse a una casilla atacada.</p>',
+    goal: 'Lleva al rey por las 3 estrellas.', hint: 'Un paso a la vez: e1 → d2 → d3 → e4.' },
+  { title: 'El valor de las piezas', fen: '4k3/8/2r5/8/5n2/8/8/2Q1K3 w - - 0 1', kind: 'move', sol: 'c1c6',
+    test: m => sq(m.t) === 'c6',
+    fail: m => m.c ? `Capturaste ${un(m.c)}, que vale ${PV[T(m.c)]}. ¡La torre vale 5, era mejor premio!` : 'Esa jugada no captura nada. Busca qué pieza rival puedes capturar.',
+    text: '<p>Cada pieza tiene un valor aproximado: <b>peón 1</b>, <b>caballo 3</b>, <b>alfil 3</b>, <b>torre 5</b>, <b>dama 9</b>. El rey no tiene precio: no se puede capturar.</p><p>Cuando puedas capturar varias piezas, elige la de <b>mayor valor</b>, sobre todo si nadie la defiende.</p>',
+    goal: 'Con tu dama, captura la pieza negra que vale más.', hint: 'La torre negra en c6 está en la misma columna que tu dama.' },
+  { title: 'El jaque', fen: '4k3/8/8/8/8/8/8/R5K1 w - - 0 1', kind: 'move', sol: 'a1a8',
+    test: (m, info) => info.check,
+    fail: () => 'Esa jugada no ataca al rey negro. Busca una línea recta que llegue hasta él.',
+    text: '<p>Cuando una pieza <b>ataca al rey</b> rival se dice que le das <b>jaque</b>.</p><p>El rival está obligado a salir del jaque en su siguiente jugada; no puede ignorarlo.</p>',
+    goal: 'Da jaque al rey negro con tu torre.', hint: 'Sube la torre a la fila 8, la misma fila del rey negro.' },
+  { title: 'Salir del jaque', fen: '4r1k1/8/8/8/8/8/8/3BK3 w - - 0 1', kind: 'any', sol: 'd1e2',
+    text: '<p>¡Tu rey está en <b>jaque</b> por la torre de e8! Hay tres formas de salir:</p><p><b>1.</b> Mover el rey a una casilla segura. <b>2.</b> Tapar el ataque poniendo una pieza en medio. <b>3.</b> Capturar la pieza que da jaque.</p><p>Solo se iluminan las jugadas legales.</p>',
+    goal: 'Sal del jaque de cualquiera de las formas posibles.', hint: 'Puedes tapar con el alfil en e2, o mover el rey a d2, f1 o f2.' },
+  { title: 'Pon tus piezas a salvo', fen: '4k3/8/3p4/4N3/8/8/8/4K3 w - - 0 1', kind: 'move', sol: 'e5c6',
+    test: (m, info, P) => m.p === 'N' && E.attackers(P, m.t, false).length === 0,
+    fail: (m, info, P) => m.p !== 'N' ? 'Moviste otra pieza y tu caballo sigue atacado por el peón de d6.' : `En ${sq(m.t)} tu caballo también puede ser capturado. Busca una casilla que nadie ataque.`,
+    text: '<p>Antes de cada jugada pregúntate: <b>¿alguna de mis piezas está atacada?</b></p><p>Tu caballo en e5 está atacado por el peón de d6. Si no haces nada, lo perderás: un peón (1 punto) se comería a tu caballo (3 puntos).</p>',
+    goal: 'Mueve el caballo a una casilla donde nadie lo pueda capturar.', hint: 'Las casillas junto al rey negro (d7, f7) son peligrosas. Prueba c6 o g6.' },
+  { title: 'El enroque', fen: 'r3k2r/pppppppp/8/8/8/8/PPPPPPPP/R3K2R w KQkq - 0 1', kind: 'move', sol: 'e1g1',
+    test: m => m.fl === 3 || m.fl === 4,
+    fail: () => 'Esa no fue un enroque. Toca tu rey y muévelo dos casillas hacia una torre.',
+    text: '<p>El <b>enroque</b> es la única jugada en que mueves dos piezas a la vez: el rey avanza <b>dos casillas</b> hacia una torre y la torre salta al otro lado del rey.</p><p>Sirve para <b>proteger al rey</b> y activar la torre. Solo se puede si el rey y esa torre no se han movido, no hay piezas en medio y el rey no está en jaque ni pasa por casillas atacadas.</p>',
+    goal: 'Haz un enroque (corto hacia g1 o largo hacia c1).', hint: 'Toca el rey en e1 y luego la casilla g1.' },
+  { title: 'La coronación', fen: '8/4P3/8/8/8/8/k7/4K3 w - - 0 1', kind: 'move', sol: 'e7e8',
+    test: m => !!m.pr,
+    fail: () => 'Avanza el peón hasta la última fila.',
+    text: '<p>Si un peón llega hasta la <b>última fila</b> del tablero, <b>corona</b>: se transforma en la pieza que elijas (dama, torre, alfil o caballo).</p><p>Casi siempre se elige la <b>dama</b>, ¡así un peón de 1 punto se convierte en 9 puntos!</p>',
+    goal: 'Corona tu peón en e8.', hint: 'Toca el peón de e7 y luego e8.' },
+  { title: 'La captura al paso', fen: '4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1', kind: 'move', sol: 'e5d6',
+    test: m => m.fl === 2,
+    fail: () => 'Esa no fue la captura al paso. Tu peón de e5 puede capturar en d6, “al paso”.',
+    text: '<p>Regla especial: si un peón rival avanza <b>dos casillas</b> y queda <b>justo al lado</b> de tu peón, puedes capturarlo como si solo hubiera avanzado una.</p><p>El peón negro acaba de jugar d7-d5. Esta captura solo vale <b>en la jugada inmediata</b>.</p>',
+    goal: 'Captura al paso el peón de d5 moviendo tu peón a d6.', hint: 'Toca tu peón de e5 y luego la casilla d6 (anillo rojo).' },
+  { title: 'Jaque mate', fen: '6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1', kind: 'move', sol: 'a1a8',
+    test: (m, info) => info.mate,
+    fail: (m, info) => info.stale ? '¡Ahogado! El rival no tiene jugadas pero no está en jaque: eso es empate.' : 'Eso no es jaque mate: el rey negro todavía tiene forma de escapar.',
+    text: '<p>El <b>jaque mate</b> es el objetivo del ajedrez: el rey está en jaque y <b>no tiene ninguna forma</b> de salir. ¡Ahí termina la partida!</p><p>Mira al rey negro: sus propios peones le tapan la salida. A esto se le llama <b>mate del pasillo</b>.</p>',
+    goal: 'Da jaque mate en una jugada.', hint: 'La torre en la fila 8 atrapa al rey detrás de sus peones.' },
+  { title: 'Mate con dama y rey', fen: '7k/8/6K1/8/8/8/8/1Q6 w - - 0 1', kind: 'move', sol: 'b1b8',
+    test: (m, info) => info.mate,
+    fail: (m, info) => info.stale ? '¡Cuidado, eso es <b>ahogado</b>! El rey negro no está en jaque pero no puede moverse: la partida sería empate.' : 'Eso no es mate. El rey negro aún tiene una casilla libre.',
+    text: '<p>Tu rey ya controla las casillas g7 y h7. Ahora la dama debe dar jaque y cubrir la última salida.</p><p>Ojo con el <b>ahogado</b>: si el rival no está en jaque y no puede mover nada, la partida es <b>empate</b>.</p>',
+    goal: 'Da jaque mate con la dama.', hint: 'Lleva la dama a la fila 8, por ejemplo a b8.' },
+  { title: 'Cómo empezar una partida', fen: E.START, kind: 'move', sol: 'e2e4',
+    test: m => (m.p === 'P' && ['e4', 'd4', 'c4'].includes(sq(m.t))) || (m.p === 'N' && ['f3', 'c3'].includes(sq(m.t))),
+    fail: () => 'Es una jugada legal, pero no sigue los principios de apertura. Prueba e4, d4 o sacar un caballo a f3 o c3.',
+    text: '<p>Tres consejos para la apertura:</p><p><b>1. Controla el centro</b> (e4, d4, e5, d5) con peones. <b>2. Desarrolla</b> tus caballos y alfiles pronto. <b>3. Enroca</b> para poner tu rey a salvo.</p><p>Evita mover la dama muy pronto y no muevas la misma pieza muchas veces.</p>',
+    goal: 'Haz una buena primera jugada: un peón al centro o un caballo hacia el centro.', hint: 'La jugada más popular es el peón de rey a e4.' },
+  { title: '¡A jugar!', fen: E.START, kind: 'game',
+    text: '<p>¡Ya conoces las reglas! Ahora jugarás una <b>partida completa</b> contra la computadora.</p><p>Te mostraré los movimientos posibles, te explicaré cada jugada tuya y de la computadora, te avisaré si dejas una pieza en peligro y te daré consejos cuando haya una oportunidad.</p>',
+    goal: 'Pulsa “Empezar partida guiada”.' }
+];
+
+/* ---------------- state ---------------- */
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem('ajedrez3d-maestro') || '{}') || {}; } catch (e) { saved = {}; }
+const S = {
+  mode: 'menu', level: 'aprendizaje', white: true, prefColor: saved.color || 'w', speed: saved.speed || 1.45,
+  pos: new E.Pos(), sans: [], startBlack: false, sel: -1, selMoves: [], last: null, busy: false, animating: false, showMoves: true, sound: true,
+  hint: null, pulse: -1, stars: [], target: -1, showTarget: false, lesson: 0, done: new Set(saved.done || []),
+  over: false, lessonDone: false, gen: 0, opp: null, moveCount: 0, started: false
+};
+function save() { try { localStorage.setItem('ajedrez3d-maestro', JSON.stringify({ done: [...S.done], color: S.prefColor, speed: S.speed })); } catch (e) { } }
+const learning = () => S.mode === 'lesson' || S.level === 'aprendizaje';
+
+/* ---------------- sound ---------------- */
+let AC = null, NB = null;
+function ac() { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) { } return AC; }
+function tone(f, d, type, vol, when = 0, f2) {
+  const a = AC; if (!a || !S.sound) return;
+  const t = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + d + 0.05);
+}
+function noise(d, vol, f1, f2, when = 0) {
+  const a = AC; if (!a || !S.sound) return;
+  if (!NB) { NB = a.createBuffer(1, a.sampleRate * 1.5, a.sampleRate); const ch = NB.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1; }
+  const t = a.currentTime + when, src = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain();
+  src.buffer = NB; fl.type = 'lowpass'; fl.frequency.setValueAtTime(f1, t); fl.frequency.exponentialRampToValueAtTime(f2, t + d);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  src.connect(fl).connect(g).connect(a.destination); src.start(t); src.stop(t + d);
+}
+const sfx = {
+  select: () => tone(560, 0.06, 'sine', 0.05),
+  move: () => { noise(0.07, 0.5, 3000, 600); tone(140, 0.09, 'triangle', 0.18); },
+  crack: () => noise(0.3, 0.25, 5000, 1500),
+  crumble: () => { noise(1.1, 0.55, 1600, 120); for (let i = 0; i < 7; i++) noise(0.05, 0.3, 4000, 1000, 0.15 + i * 0.12 + Math.random() * 0.08); tone(70, 0.5, 'sine', 0.25); },
+  check: () => { tone(660, 0.12, 'square', 0.05); tone(880, 0.2, 'square', 0.05, 0.12); },
+  star: () => { tone(880, 0.1, 'sine', 0.12); tone(1320, 0.2, 'sine', 0.1, 0.08); },
+  win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.3, 'triangle', 0.12, i * 0.12)),
+  lose: () => [392, 330, 262].forEach((f, i) => tone(f, 0.35, 'triangle', 0.1, i * 0.18)),
+  err: () => tone(170, 0.22, 'sawtooth', 0.04),
+  promo: () => [660, 880, 1100, 1320].forEach((f, i) => tone(f, 0.16, 'sine', 0.1, i * 0.07))
+};
+
+/* ---------------- AI worker ---------------- */
+let worker = null, reqId = 0; const pending = {};
+try {
+  const src = $('engine').textContent + '\n;self.onmessage=function(e){var r=ENG.think(e.data.fen,e.data.lv);self.postMessage({id:e.data.id,r:r});};';
+  worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+  worker.onmessage = e => { const f = pending[e.data.id]; delete pending[e.data.id]; if (f) f(e.data.r); };
+  worker.onerror = () => { worker = null; Object.keys(pending).forEach(k => { const f = pending[k]; delete pending[k]; f(null); }); };
+} catch (e) { worker = null; }
+function think(fen, lv) {
+  return new Promise(res => {
+    if (!worker) { setTimeout(() => res(E.think(fen, lv)), 40); return; }
+    const id = ++reqId; pending[id] = r => res(r === null && !worker ? E.think(fen, lv) : r);
+    worker.postMessage({ id, fen, lv });
+  });
+}
+
+/* ---------------- three.js scene ---------------- */
+const stage = $('stage'), cv = $('cv');
+const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+R.setPixelRatio(Math.min(devicePixelRatio, 2));
+R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.0;
+R.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0e241c);
+scene.fog = new THREE.Fog(0x0e241c, 24, 48);
+const pmrem = new THREE.PMREMGenerator(R);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+const cam = new THREE.PerspectiveCamera(40, 1, 0.1, 120);
+const ctl = new OrbitControls(cam, cv);
+ctl.enableDamping = true; ctl.dampingFactor = 0.08; ctl.enablePan = false;
+ctl.target.set(0, 0, 0.25); ctl.minDistance = 6; ctl.maxDistance = 28; ctl.maxPolarAngle = 1.38;
+
+scene.add(new THREE.HemisphereLight(0xfff1dc, 0x1a3328, 0.55));
+const sun = new THREE.DirectionalLight(0xfff4e2, 1.7);
+sun.position.set(5, 13, 7); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 40 });
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+scene.add(sun);
+const rim = new THREE.DirectionalLight(0x9fd0ff, 0.35); rim.position.set(-6, 6, -8); scene.add(rim);
+
+function woodTex(base, grain, n = 70) {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d'); g.fillStyle = base; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < n; i++) {
+    g.strokeStyle = `rgba(${grain},${0.04 + Math.random() * 0.09})`; g.lineWidth = 0.6 + Math.random() * 2.6;
+    g.beginPath(); const y = Math.random() * 256; g.moveTo(0, y);
+    for (let x = 0; x <= 256; x += 16) g.lineTo(x, y + Math.sin(x * 0.025 + i) * 3 + (Math.random() - 0.5) * 1.5);
+    g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+const matL = new THREE.MeshStandardMaterial({ map: woodTex('#ead5ac', '130,85,40'), roughness: 0.5, envMapIntensity: 0.6 });
+const matD = new THREE.MeshStandardMaterial({ map: woodTex('#8e5c3b', '40,18,6'), roughness: 0.5, envMapIntensity: 0.6 });
+const matF = new THREE.MeshStandardMaterial({ map: woodTex('#3d2617', '0,0,0', 90), roughness: 0.45, envMapIntensity: 0.6 });
+const squares = [];
+const sqGeo = new THREE.BoxGeometry(1, 0.1, 1);
+for (let s = 0; s < 64; s++) {
+  const r = s >> 3, c = s & 7;
+  const m = new THREE.Mesh(sqGeo, (r + c) % 2 === 0 ? matL : matD);
+  m.position.set(c - 3.5, -0.05, r - 3.5); m.receiveShadow = true; m.userData.sq = s;
+  scene.add(m); squares.push(m);
+}
+const frame = new THREE.Mesh(new THREE.BoxGeometry(9.5, 0.34, 9.5), matF);
+frame.position.y = -0.18; frame.receiveShadow = true; frame.castShadow = true; scene.add(frame);
+const table = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.MeshStandardMaterial({ color: 0x174433, roughness: 0.95 }));
+table.rotation.x = -Math.PI / 2; table.position.y = -0.35; table.receiveShadow = true; scene.add(table);
+function labelTex(txt) {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  g.fillStyle = '#ecd8b0'; g.font = 'bold 84px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 64, 70);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const lblGeo = new THREE.PlaneGeometry(0.42, 0.42);
+function addLabel(txt, x, z, flip) {
+  const m = new THREE.Mesh(lblGeo, new THREE.MeshBasicMaterial({ map: labelTex(txt), transparent: true, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; if (flip) m.rotation.z = Math.PI; m.position.set(x, -0.005, z); scene.add(m);
+}
+for (let i = 0; i < 8; i++) {
+  const f = 'abcdefgh'[i], r = String(8 - i);
+  addLabel(f, i - 3.5, 4.38, false); addLabel(f, i - 3.5, -4.38, true);
+  addLabel(r, -4.38, i - 3.5, false); addLabel(r, 4.38, i - 3.5, true);
+}
+
+/* ---------------- piece models ---------------- */
+const D2R = Math.PI / 180;
+const V2 = pts => pts.map(p => new THREE.Vector2(p[0], p[1]));
+function arcPts(cx, cy, rx, ry, a0, a1, n) { const o = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; o.push([Math.max(0, cx + rx * Math.cos(a)), cy + ry * Math.sin(a)]); } return o; }
+const BASE = [[0, 0], [0.37, 0], [0.385, 0.035], [0.37, 0.07], [0.32, 0.09], [0.32, 0.12], [0.28, 0.15]];
+const lathe = pts => new THREE.LatheGeometry(V2(pts), 40);
+const sph = (r, y, x = 0, z = 0) => new THREE.SphereGeometry(r, 16, 12).translate(x, y, z);
+const GEO = {};
+GEO.p = [lathe([...BASE, [0.2, 0.19], [0.14, 0.28], [0.11, 0.39], [0.12, 0.43], [0.19, 0.46], [0.19, 0.49], [0.11, 0.51], ...arcPts(0, 0.63, 0.15, 0.15, -55 * D2R, 90 * D2R, 16)])];
+GEO.r = [lathe([...BASE, [0.27, 0.18], [0.23, 0.26], [0.2, 0.56], [0.22, 0.62], [0.28, 0.66], [0.28, 0.7], [0.25, 0.72], [0.26, 0.74], [0.29, 0.76], [0.29, 0.86], [0.2, 0.86], [0.2, 0.81], [0, 0.81]])];
+for (let i = 0; i < 6; i++) GEO.r.push(new THREE.BoxGeometry(0.12, 0.1, 0.1).translate(0.245, 0.9, 0).rotateY(i * Math.PI / 3));
+{
+  const sh = new THREE.Shape();
+  sh.moveTo(-0.2, 0.26); sh.lineTo(-0.23, 0.55); sh.quadraticCurveTo(-0.22, 0.86, -0.02, 0.96); sh.lineTo(0.02, 1.05); sh.lineTo(0.08, 0.93);
+  sh.quadraticCurveTo(0.2, 0.86, 0.3, 0.66); sh.quadraticCurveTo(0.34, 0.58, 0.29, 0.53); sh.quadraticCurveTo(0.24, 0.49, 0.15, 0.53);
+  sh.lineTo(0.04, 0.58); sh.quadraticCurveTo(0.12, 0.42, 0.21, 0.26); sh.closePath();
+  const head = new THREE.ExtrudeGeometry(sh, { depth: 0.2, bevelEnabled: true, bevelThickness: 0.045, bevelSize: 0.035, bevelSegments: 3, curveSegments: 10 });
+  head.translate(0, 0, -0.1);
+  GEO.n = [lathe([...BASE, [0.27, 0.18], [0.24, 0.24], [0.25, 0.29], [0.2, 0.31], [0, 0.31]]), head];
+}
+GEO.b = [lathe([...BASE, [0.25, 0.18], [0.18, 0.27], [0.13, 0.46], [0.12, 0.58], [0.2, 0.62], [0.2, 0.65], [0.12, 0.68], ...arcPts(0, 0.84, 0.15, 0.2, -60 * D2R, 90 * D2R, 16)]), sph(0.05, 1.07)];
+GEO.q = [lathe([...BASE, [0.26, 0.18], [0.19, 0.29], [0.13, 0.56], [0.11, 0.78], [0.2, 0.82], [0.2, 0.86], [0.12, 0.89], [0.15, 0.96], [0.23, 1.08], [0.21, 1.1], [0.12, 1.07], [0, 1.07]]), sph(0.07, 1.16)];
+for (let i = 0; i < 9; i++) { const a = i * 2 * Math.PI / 9; GEO.q.push(sph(0.04, 1.11, Math.cos(a) * 0.21, Math.sin(a) * 0.21)); }
+GEO.k = [lathe([...BASE, [0.27, 0.18], [0.2, 0.29], [0.14, 0.62], [0.12, 0.88], [0.21, 0.92], [0.21, 0.96], [0.13, 0.99], [0.17, 1.06], [0.22, 1.17], [0.13, 1.21], [0, 1.21]]),
+  new THREE.BoxGeometry(0.08, 0.3, 0.08).translate(0, 1.36, 0), new THREE.BoxGeometry(0.25, 0.08, 0.08).translate(0, 1.4, 0)];
+const MW = new THREE.MeshPhysicalMaterial({ color: 0xf2e8d5, roughness: 0.33, clearcoat: 0.5, clearcoatRoughness: 0.25, envMapIntensity: 0.75 });
+const MB = new THREE.MeshPhysicalMaterial({ color: 0x2b2c33, roughness: 0.3, metalness: 0.05, clearcoat: 0.85, clearcoatRoughness: 0.2, envMapIntensity: 0.9 });
+function makePiece(ch) {
+  const t = T(ch), w = E.isW(ch), g = new THREE.Group();
+  for (const geo of GEO[t]) { const m = new THREE.Mesh(geo, w ? MW : MB); m.castShadow = true; m.receiveShadow = true; g.add(m); }
+  if (t === 'n') g.rotation.y = w ? 2.3 : -0.85;
+  g.scale.setScalar(0.92); g.userData.ch = ch; return g;
+}
+const sqPos = s => ({ x: (s & 7) - 3.5, z: (s >> 3) - 3.5 });
+const PM = new Array(64).fill(null);
+function place(g, s) { const p = sqPos(s); g.position.set(p.x, 0, p.z); g.userData.sq = s; }
+function syncBoard() {
+  for (let s = 0; s < 64; s++) if (PM[s]) { scene.remove(PM[s]); PM[s] = null; }
+  clearDebris();
+  for (let s = 0; s < 64; s++) { const p = S.pos.b[s]; if (!p) continue; const g = makePiece(p); place(g, s); scene.add(g); PM[s] = g; }
+}
+
+/* ---------------- tweens ---------------- */
+const tweens = [];
+const ease = k => k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+const tween = (dur, fn) => new Promise(res => tweens.push({ t: 0, dur: Math.max(0.01, dur), fn, res }));
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function moveMesh(g, from, to, dur, o) {
+  const a = sqPos(from), b = sqPos(to), sy = o.startY || 0, ey = o.endY || 0, arc = o.arc || 0;
+  return tween(dur, k => { const e = ease(k); g.position.x = a.x + (b.x - a.x) * e; g.position.z = a.z + (b.z - a.z) * e; g.position.y = sy + (ey - sy) * e + arc * Math.sin(Math.PI * e); });
+}
+
+/* ---------------- crumble / debris ---------------- */
+const CG = [new THREE.DodecahedronGeometry(1, 0), new THREE.IcosahedronGeometry(1, 0), new THREE.TetrahedronGeometry(1, 0), new THREE.BoxGeometry(1.2, 1.2, 1.2)];
+const debris = [];
+function groundY(p) { const ax = Math.abs(p.x), az = Math.abs(p.z); if (ax < 4 && az < 4) return 0; if (ax < 4.75 && az < 4.75) return -0.01; return -0.35; }
+function crumble(g, gold) {
+  g.updateMatrixWorld(true);
+  const pts = [], v = new THREE.Vector3();
+  g.children.forEach(o => { const a = o.geometry.attributes.position, step = Math.max(1, Math.floor(a.count / 90)); for (let i = 0; i < a.count; i += step) { v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld); pts.push(v.clone()); } });
+  const cx = g.position.x, cz = g.position.z; let maxY = 0.01; pts.forEach(p => { maxY = Math.max(maxY, p.y); });
+  const mat = g.children[0].material.clone(); mat.emissive.setRGB(0, 0, 0); mat.transparent = true;
+  if (gold) { mat.color.set(0xffcf4a); mat.emissive.set(0x885500); }
+  const rec = { parts: [], mat, age: 0 };
+  const N = 110;
+  for (let i = 0; i < N; i++) {
+    const p = pts[Math.floor(Math.random() * pts.length)].clone();
+    const k = Math.random() * 0.55; p.x += (cx - p.x) * k; p.z += (cz - p.z) * k;
+    const h = p.y / maxY, s = 0.028 + Math.random() * 0.055 * (1.25 - h * 0.5);
+    const m = new THREE.Mesh(CG[i % 4], mat); m.scale.setScalar(s); m.position.copy(p);
+    m.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6); m.castShadow = true;
+    scene.add(m);
+    const out = new THREE.Vector3(p.x - cx + (Math.random() - 0.5) * 0.1, 0, p.z - cz + (Math.random() - 0.5) * 0.1).normalize().multiplyScalar(0.25 + Math.random() * 1.3 * h);
+    rec.parts.push({ m, s, rest: false, delay: (1 - h) * 0.22 + Math.random() * 0.1, v: new THREE.Vector3(out.x, Math.random() * 0.9 * h, out.z), av: new THREE.Vector3((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12) });
+  }
+  // dust
+  const dn = 70, dg = new THREE.BufferGeometry(), dp = new Float32Array(dn * 3), dv = [];
+  for (let i = 0; i < dn; i++) { dp[i * 3] = cx + (Math.random() - 0.5) * 0.5; dp[i * 3 + 1] = Math.random() * maxY; dp[i * 3 + 2] = cz + (Math.random() - 0.5) * 0.5; dv.push([(Math.random() - 0.5) * 0.9, Math.random() * 0.5, (Math.random() - 0.5) * 0.9]); }
+  dg.setAttribute('position', new THREE.BufferAttribute(dp, 3));
+  const dm = new THREE.PointsMaterial({ color: gold ? 0xffe08a : (g.userData.ch < 'a' ? 0xe7dcc6 : 0x77777f), size: 0.07, transparent: true, opacity: 0.75, depthWrite: false });
+  rec.dust = new THREE.Points(dg, dm); rec.dv = dv; scene.add(rec.dust);
+  scene.remove(g); g.children.forEach(o => { if (o.material !== MW && o.material !== MB) o.material.dispose(); });
+  debris.push(rec);
+}
+function killDebris(d) { d.parts.forEach(p => scene.remove(p.m)); d.mat.dispose(); scene.remove(d.dust); d.dust.geometry.dispose(); d.dust.material.dispose(); }
+function clearDebris() { debris.splice(0).forEach(killDebris); }
+function updateDebris(dt) {
+  for (let i = debris.length - 1; i >= 0; i--) {
+    const d = debris[i]; d.age += dt;
+    for (const p of d.parts) {
+      if (p.delay > 0) { p.delay -= dt; continue; }
+      if (p.rest) continue;
+      p.v.y -= 9.8 * dt; p.m.position.addScaledVector(p.v, dt);
+      p.m.rotation.x += p.av.x * dt; p.m.rotation.y += p.av.y * dt; p.m.rotation.z += p.av.z * dt;
+      const gy = groundY(p.m.position) + p.s * 0.6;
+      if (p.m.position.y < gy) { p.m.position.y = gy; p.v.y *= -0.25; p.v.x *= 0.5; p.v.z *= 0.5; p.av.multiplyScalar(0.45); if (Math.abs(p.v.y) < 0.3 && p.v.x * p.v.x + p.v.z * p.v.z < 0.02) p.rest = true; }
+    }
+    const a = d.dust.geometry.attributes.position;
+    for (let j = 0; j < d.dv.length; j++) { a.array[j * 3] += d.dv[j][0] * dt; a.array[j * 3 + 1] += d.dv[j][1] * dt; a.array[j * 3 + 2] += d.dv[j][2] * dt; d.dv[j][1] -= 0.3 * dt; }
+    a.needsUpdate = true; d.dust.material.opacity = Math.max(0, 0.75 * (1 - d.age / 1.8));
+    if (d.age > 2.8) d.mat.opacity = Math.max(0, 1 - (d.age - 2.8) / 0.9);
+    if (d.age > 3.7) { killDebris(d); debris.splice(i, 1); }
+  }
+}
+async function shatter(g) {
+  if (!g) return;
+  g.children.forEach(o => { o.material = o.material.clone(); });
+  const base = g.position.clone();
+  sfx.crack();
+  await tween(0.38, k => {
+    g.position.x = base.x + (Math.random() - 0.5) * 0.07; g.position.z = base.z + (Math.random() - 0.5) * 0.07;
+    g.children.forEach(o => o.material.emissive.setRGB(0.55 * k, 0.1 * k, 0));
+  });
+  g.position.copy(base);
+  crumble(g); sfx.crumble();
+}
+function burst(s, color) {
+  const p = sqPos(s), m = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.42, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false }));
+  m.position.set(p.x, 0.03, p.z); scene.add(m);
+  tween(0.7, k => { m.scale.setScalar(1 + k * 2.4); m.material.opacity = 1 - k; }).then(() => { scene.remove(m); m.geometry.dispose(); m.material.dispose(); });
+}
+
+/* ---------------- overlays ---------------- */
+const ov = new THREE.Group(); scene.add(ov);
+const planeG = new THREE.PlaneGeometry(0.96, 0.96).rotateX(-Math.PI / 2);
+const dotG = new THREE.CircleGeometry(0.15, 28).rotateX(-Math.PI / 2);
+const ringG = new THREE.RingGeometry(0.36, 0.47, 40).rotateX(-Math.PI / 2);
+const mbm = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false });
+const OM = { sel: mbm(0xffd54a, 0.55), last: mbm(0x6fb7ff, 0.32), check: mbm(0xff3b30, 0.65), dot: mbm(0x2ee59d, 0.9), cap: mbm(0xff4d4d, 0.95), hint: mbm(0xffc533, 0.5), pulse: mbm(0xffffff, 0.5), target: mbm(0xffc533, 0.95), arrow: mbm(0xffc533, 0.9) };
+const starShape = new THREE.Shape();
+for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.12 : 0.28; i ? starShape.lineTo(Math.cos(a) * r, Math.sin(a) * r) : starShape.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+const starG = new THREE.ExtrudeGeometry(starShape, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2 }).translate(0, 0, -0.03);
+const starM = new THREE.MeshStandardMaterial({ color: 0xffc533, emissive: 0xff9d00, emissiveIntensity: 0.6, metalness: 0.3, roughness: 0.3 });
+let animOv = [];
+function addOv(geo, mat, s, y = 0.006) { const m = new THREE.Mesh(geo, mat); const p = sqPos(s); m.position.set(p.x, y, p.z); ov.add(m); return m; }
+function arrow(f, t) {
+  const a = sqPos(f), b = sqPos(t), dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz);
+  const sh = new THREE.Shape(); const hl = Math.min(0.45, L * 0.5);
+  sh.moveTo(0.2, -0.08); sh.lineTo(L - hl, -0.08); sh.lineTo(L - hl, -0.24); sh.lineTo(L - 0.05, 0); sh.lineTo(L - hl, 0.24); sh.lineTo(L - hl, 0.08); sh.lineTo(0.2, 0.08); sh.closePath();
+  const m = new THREE.Mesh(new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2), OM.arrow);
+  m.position.set(a.x, 0.04, a.z); m.rotation.y = Math.atan2(-dz, dx); ov.add(m);
+}
+function drawOverlays() {
+  ov.children.forEach(o => { if (o.geometry !== planeG && o.geometry !== dotG && o.geometry !== ringG && o.geometry !== starG) o.geometry.dispose(); });
+  ov.clear(); animOv = [];
+  const P = S.pos;
+  if (S.last) { addOv(planeG, OM.last, S.last.f); addOv(planeG, OM.last, S.last.t); }
+  const k = P.ks[P.w ? 0 : 1];
+  if (k >= 0 && P.inCheck(P.w)) addOv(planeG, OM.check, k, 0.008);
+  if (S.sel >= 0) addOv(planeG, OM.sel, S.sel, 0.009);
+  if (S.sel >= 0 && S.showMoves) { const seen = new Set(); for (const m of S.selMoves) { if (seen.has(m.t)) continue; seen.add(m.t); addOv(m.c ? ringG : dotG, m.c ? OM.cap : OM.dot, m.t, 0.014); } }
+  if (S.pulse >= 0) animOv.push({ m: addOv(planeG, OM.pulse, S.pulse, 0.012), k: 'pulse' });
+  if (S.hint) { addOv(planeG, OM.hint, S.hint.f, 0.01); addOv(planeG, OM.hint, S.hint.t, 0.01); arrow(S.hint.f, S.hint.t); }
+  for (const s of S.stars) { const m = addOv(starG, starM, s, 0.5); m.castShadow = true; animOv.push({ m, k: 'star', s }); }
+  if (S.target >= 0 && S.showTarget) animOv.push({ m: addOv(ringG, OM.target, S.target, 0.02), k: 'ring' });
+}
+
+/* ---------------- camera ---------------- */
+let camTw = null;
+function fitDist() { return Math.max(12.2, 13.4 / Math.max(0.3, cam.aspect)); }
+const camPhi = () => cam.aspect < 0.9 ? 0.5 : 0.66;
+function setView(white, animate = true) {
+  const goal = new THREE.Spherical(fitDist(), camPhi(), white ? 0 : Math.PI);
+  if (!animate) { cam.position.setFromSpherical(goal).add(ctl.target); camTw = null; return; }
+  const cur = new THREE.Spherical().setFromVector3(cam.position.clone().sub(ctl.target));
+  let dth = goal.theta - cur.theta; while (dth > Math.PI) dth -= 2 * Math.PI; while (dth < -Math.PI) dth += 2 * Math.PI;
+  camTw = { t: 0, a: cur, b: goal, dth };
+}
+ctl.addEventListener('start', () => { camTw = null; });
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
+  R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+  if (camTw) camTw.b.radius = fitDist();
+  else { const sp = new THREE.Spherical().setFromVector3(cam.position.clone().sub(ctl.target)); if (sp.radius > 0.1) { sp.radius = fitDist(); cam.position.setFromSpherical(sp).add(ctl.target); } }
+}
+const ro = new ResizeObserver(resize); ro.observe(stage);
+resize(); setView(true, false);
+
+/* ---------------- picking ---------------- */
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let downAt = null;
+cv.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; });
+cv.addEventListener('pointerup', e => {
+  if (!downAt) return; const d = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]); downAt = null; if (d > 8) return;
+  const r = cv.getBoundingClientRect();
+  ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ptr, cam);
+  const objs = squares.slice(); PM.forEach(g => { if (g) objs.push(...g.children); });
+  const hit = ray.intersectObjects(objs, false)[0]; if (!hit) return;
+  let s = hit.object.userData.sq; if (s === undefined) s = hit.object.parent.userData.sq;
+  if (s !== undefined) onSquare(s);
+});
+
+/* ---------------- loop ---------------- */
+const clock = new THREE.Clock(); let time = 0;
+function loop() {
+  requestAnimationFrame(loop);
+  const dt = Math.min(clock.getDelta(), 0.1); time += dt;
+  for (let i = tweens.length - 1; i >= 0; i--) { const tw = tweens[i]; tw.t += dt; const k = Math.min(1, tw.t / tw.dur); tw.fn(k); if (k >= 1) { tweens.splice(i, 1); tw.res(); } }
+  updateDebris(dt);
+  for (const o of animOv) {
+    if (o.k === 'star') { o.m.rotation.y = time * 2 + o.s; o.m.position.y = 0.5 + Math.sin(time * 3 + o.s) * 0.07; }
+    else if (o.k === 'pulse') o.m.material.opacity = 0.3 + 0.3 * Math.sin(time * 8);
+    else if (o.k === 'ring') o.m.scale.setScalar(1 + 0.15 * Math.sin(time * 6));
+  }
+  if (camTw) {
+    camTw.t = Math.min(1, camTw.t + dt / 1.1); const e = ease(camTw.t), a = camTw.a, b = camTw.b;
+    const s = new THREE.Spherical(a.radius + (b.radius - a.radius) * e, a.phi + (b.phi - a.phi) * e, a.theta + camTw.dth * e);
+    cam.position.setFromSpherical(s).add(ctl.target); if (camTw.t >= 1) camTw = null;
+  }
+  ctl.update();
+  R.render(scene, cam);
+}
+
+/* ---------------- move explanation (the teacher) ---------------- */
+const CENTER = [27, 28, 35, 36];
+function listPieces(P, sqs) { return sqs.map(s => `${el(P.b[s])} de ${sq(s)}`).join(' o '); }
+function minVal(P, sqs) { return Math.min(...sqs.map(s => PV[T(P.b[s])])); }
+function explain(pos, m) {
+  const P = new E.Pos(pos.fen());
+  const w = E.isW(m.p), t = T(m.p), from = sq(m.f), to = sq(m.t);
+  const r = { tags: [], why: [], warn: null, san: E.san(P, m), check: false, mate: false, stale: false };
+  r.head = m.fl === 3 ? 'Enroque corto' : m.fl === 4 ? 'Enroque largo' : `${cap(nm(m.p))} de ${from} a ${to}`;
+  const hasK = P.ks[0] >= 0 && P.ks[1] >= 0;
+  const inCheckBefore = hasK && P.inCheck(w);
+  const attBefore = E.attackers(P, m.f, !w);
+  const wasHanging = t !== 'k' && attBefore.length > 0 && (E.attackers(P, m.f, w).length === 0 || minVal(P, attBefore) < PV[t]);
+  const mobBefore = E.targets(P, m.f).length;
+  const full = P.full;
+  const tag = (txt, k, why) => { r.tags.push({ txt, k }); if (why) r.why.push(why); };
+  P.make(m);
+  const np = P.b[m.t], nt = T(np), g = gs(np);
+  if (hasK) { r.check = P.inCheck(P.w); const n = P.legal().length; r.mate = r.check && n === 0; r.stale = !r.check && n === 0; }
+  const oppAtt = E.attackers(P, m.t, !w), ownDef = E.attackers(P, m.t, w);
+  const hangAfter = nt !== 'k' && oppAtt.length > 0 && (ownDef.length === 0 || minVal(P, oppAtt) < PV[nt]);
+
+  if (r.mate) tag('Jaque mate', 'mate', 'El rey rival está en jaque y no tiene ninguna jugada para escapar. ¡La partida termina!');
+  if (r.stale) tag('Ahogado', 'special', 'El rival no está en jaque pero no tiene ninguna jugada legal: la partida termina en tablas (empate).');
+  if (inCheckBefore) {
+    if (t === 'k') tag('Sale del jaque', 'good', 'El rey estaba en jaque y se movió a una casilla donde ya no lo atacan.');
+    else if (m.c && E.attackers(pos, pos.ks[w ? 0 : 1], !w).includes(m.t)) tag('Sale del jaque', 'good', 'Captura la pieza que estaba dando jaque.');
+    else tag('Sale del jaque', 'good', 'Interpone una pieza entre el rey y el atacante para tapar el jaque.');
+  }
+  if (m.fl === 3 || m.fl === 4) tag('Enroque', 'special', `Pone al rey a salvo en una esquina, detrás de sus peones, y acerca la torre al centro para que entre en juego. (${m.fl === 3 ? 'Corto: hacia el lado del rey' : 'Largo: hacia el lado de la dama'}.)`);
+  if (m.pr) tag('Coronación', 'special', `El peón llegó a la última fila y se convirtió en ${un(m.pr)}: ¡de valer 1 a valer ${PV[m.pr]}!`);
+  if (m.fl === 2) tag('Captura al paso', 'cap', 'El peón rival avanzó dos casillas y quedó al lado; se captura como si solo hubiera avanzado una.');
+  else if (m.c) {
+    const cv = PV[T(m.c)], mv = PV[t];
+    const prev = pos.st.length ? pos.st[pos.st.length - 1].m : null;
+    if (prev && prev.c && prev.t === m.t && oppAtt.length && cv <= mv) tag('Recaptura', 'cap', `El rival acababa de capturar en ${to}; ahora se le devuelve la captura y el material vuelve a equilibrarse.`);
+    else if (!oppAtt.length || t === 'k') tag('Captura gratis', 'cap', `Captura ${un(m.c)} (vale ${cv}) que no estaba defendid${gs(m.c)}: gana material sin riesgo.`);
+    else if (cv > mv) tag('Gana material', 'cap', `Aunque pueden recapturar, cambia ${un(m.p)} (vale ${mv}) por ${un(m.c)} (vale ${cv}): sale ganando.`);
+    else if (cv === mv) tag('Intercambio', 'cap', `Cambia piezas del mismo valor (${cv} por ${cv}). Sirve para simplificar la posición o quitar una pieza activa del rival.`);
+    else tag('Captura', 'cap', `Captura ${un(m.c)} (vale ${cv}), pero su ${nm(m.p)} (vale ${mv}) puede ser recapturad${gs(m.p)}.`);
+  }
+  if (r.check && !r.mate) tag('Jaque', 'check', 'Ataca directamente al rey rival: está obligado a defenderse en su siguiente jugada.');
+  // forks & threats
+  if (!r.mate) {
+    const hits = E.targets(P, m.t).filter(s => {
+      const e = P.b[s]; if (!e || E.isW(e) === w) return false; const et = T(e);
+      if (et === 'k') return true; if (et === 'p') return false;
+      return PV[et] > PV[nt] || E.attackers(P, s, !w).length === 0;
+    });
+    if (hits.length >= 2) tag('Doble ataque', 'good', `Ataca a la vez a ${hits.map(s => `${el(P.b[s])} de ${sq(s)}`).join(' y a ')}. El rival no podrá salvar todo.`);
+    else if (hits.length === 1 && T(P.b[hits[0]]) !== 'k') tag('Amenaza', 'good', `Ahora amenaza ${el(P.b[hits[0]])} de ${sq(hits[0])}${E.attackers(P, hits[0], !w).length ? ', que vale más' : ', que está sin defensa'}.`);
+  }
+  if (wasHanging && !hangAfter && !inCheckBefore && !m.c) tag('Pone a salvo', 'good', `${cap(el(m.p))} estaba atacad${gs(m.p)} en ${from}; ahora está en una casilla segura.`);
+  if ((t === 'n' || t === 'b') && ((m.f >> 3) === (w ? 7 : 0)) && full <= 15) tag('Desarrollo', 'good', 'Saca una pieza de su casilla inicial para que participe en el juego. En la apertura conviene desarrollar caballos y alfiles pronto.');
+  if (full <= 15 && !m.c && (CENTER.includes(m.t) || (t !== 'p' && E.targets(P, m.t).filter(s => CENTER.includes(s)).length >= 2))) tag('Control del centro', 'good', 'Ocupa o vigila las casillas centrales (d4, e4, d5, e5). Desde el centro las piezas dominan más tablero.');
+  if (t === 'p' && !m.pr && (w ? (m.t >> 3) <= 2 : (m.t >> 3) >= 5)) tag('Peón avanzado', 'special', 'El peón se acerca a la última fila; si llega, se convertirá en dama.');
+  if (t === 'k' && !inCheckBefore && m.fl !== 3 && m.fl !== 4 && full <= 20 && (pos.cr & (w ? 3 : 12))) r.why.push('Ojo: mover el rey al inicio sin necesidad le quita el derecho a enrocar.');
+  if (t === 'q' && full <= 5 && !m.c) r.why.push('Ojo: sacar la dama muy pronto permite que el rival la persiga mientras desarrolla sus piezas.');
+  if (!r.tags.length) {
+    const mobAfter = E.targets(P, m.t).length;
+    if (t === 'p') tag('Avance de peón', '', 'Gana espacio y abre camino para que salgan las demás piezas.');
+    else if (mobAfter > mobBefore) tag('Mejora de posición', '', `${cap(el(m.p))} pasa de controlar ${mobBefore} a ${mobAfter} casillas: queda más activ${gs(m.p)}.`);
+    else tag('Reorganización', '', `Reacomoda ${el(m.p)} buscando una casilla más útil o para defender a otras piezas.`);
+  }
+  if (hangAfter && !r.mate) r.warn = { sq: to, text: `${cap(el(np))} en ${to} puede ser capturad${g} por ${listPieces(P, oppAtt)}.`, sac: !!(r.check || m.c) };
+  return r;
+}
+function findOpps(pos) {
+  const P = new E.Pos(pos.fen()); const w = P.w; const o = { mate: null, free: null };
+  for (const m of P.legal()) {
+    P.make(m);
+    if (P.ks[0] >= 0 && P.ks[1] >= 0 && P.inCheck(P.w) && P.legal().length === 0) o.mate = o.mate || m;
+    if (m.c && m.fl !== 2) {
+      const att = E.attackers(P, m.t, !w); const gain = att.length ? PV[T(m.c)] - PV[T(m.p)] : PV[T(m.c)];
+      if (gain >= 2 && (!o.free || gain > o.free.gain)) o.free = { m, gain, safe: !att.length };
+    }
+    P.unmake();
+  }
+  if (o.mate) o.mateSan = E.san(P, o.mate);
+  return o;
+}
+
+/* ---------------- teacher UI ---------------- */
+const tmain = $('tmain'), logEl = $('log'), tipEl = $('tip');
+function msgHTML(o) {
+  const chips = (o.tags || []).map(t => `<span class="chip k-${t.k || 'x'}">${esc(t.txt)}</span>`).join('');
+  return `<div class="msg ${o.big ? 'big' : ''}"><div class="mh">${o.h}${o.san ? ` <span class="san">${esc(o.san)}</span>` : ''}</div>${o.sub ? `<div class="sub">${o.sub}</div>` : ''}${chips ? `<div class="chips">${chips}</div>` : ''}${o.why && o.why.length ? `<ul>${o.why.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}${o.warn ? `<div class="warn">${o.warn}</div>` : ''}${o.good ? `<div class="good">${o.good}</div>` : ''}</div>`;
+}
+function say(o) {
+  const prev = tmain.innerHTML;
+  if (prev && !tmain.dataset.fresh) { logEl.insertAdjacentHTML('afterbegin', prev); while (logEl.children.length > 40) logEl.lastElementChild.remove(); }
+  delete tmain.dataset.fresh;
+  tmain.innerHTML = msgHTML(o);
+}
+function clearTeacher(o) { logEl.innerHTML = ''; tmain.innerHTML = msgHTML(o); tmain.dataset.fresh = '1'; tip(''); }
+function tip(html) { tipEl.innerHTML = html; }
+let toastT = 0;
+function toast(txt) { const t = $('toast'); t.textContent = txt; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1500); }
+function setThinking(on, txt) { $('thinking').hidden = !on; if (txt) $('thinkTxt').textContent = txt; }
+function reportMove(info, who) {
+  const isMe = who === 'tu';
+  const o = { h: isMe ? 'Tú jugaste' : S.mode === 'online' ? `${esc(O.opp.nombre)} jugó` : 'La computadora jugó', san: info.san, sub: info.head, tags: info.tags, why: info.why };
+  if (info.warn) {
+    if (isMe) o.warn = `<b>¡Cuidado!</b> ${info.warn.text}${info.warn.sac ? ' Si fue intencional, es un sacrificio: asegúrate de que valga la pena.' : ''}${learning() || S.level === 'bajo' ? ' Puedes pulsar <b>Deshacer</b> para probar otra jugada.' : ''}`;
+    else o.warn = S.level === 'avanzado' ? `<b>Ojo:</b> ${info.warn.text} ¿Será una trampa? Revisa bien antes de capturar.` : `<b>¡Oportunidad!</b> ${info.warn.text} Revisa si puedes aprovecharlo.`;
+  }
+  say(o);
+}
+
+/* ---------------- panel ---------------- */
+function updatePanel() {
+  const P = S.pos;
+  const myTurn = S.mode === 'lesson' ? true : P.w === S.white;
+  $('turn').classList.toggle('b', !P.w);
+  $('turnTxt').textContent = S.mode === 'lesson' ? 'Tú juegas' : (P.w ? 'Blancas' : 'Negras') + (S.mode === 'game' || S.mode === 'online' ? (myTurn ? ' (tú)' : S.mode === 'online' ? ' (rival)' : ' (PC)') : '');
+  $('modeLbl').textContent = S.mode === 'online' ? `En línea vs ${O.opp ? O.opp.nombre : ''}` : S.mode === 'lesson' ? `Aprendizaje · Lección ${S.lesson + 1}` : S.mode === 'game' ? ({ aprendizaje: 'Partida guiada', bajo: 'Nivel bajo', medio: 'Nivel medio', avanzado: 'Nivel avanzado' }[S.level]) : 'El Maestro';
+  const inGame = S.mode === 'game';
+  $('evalSec').hidden = !inGame;
+  // captured
+  const cw = [], cb = [];
+  for (const u of P.st) if (u.m.c) (E.isW(u.m.c) ? cb : cw).push(u.m.c);
+  const ord = a => a.sort((x, y) => PV[T(y)] - PV[T(x)]).map(c => GLYPH[c]).join('');
+  const sw = cw.reduce((a, c) => a + PV[T(c)], 0), sb = cb.reduce((a, c) => a + PV[T(c)], 0);
+  $('capW').textContent = ord(cw); $('capB').textContent = ord(cb);
+  $('advW').textContent = sw > sb ? `+${sw - sb}` : ''; $('advB').textContent = sb > sw ? `+${sb - sw}` : '';
+  // moves
+  const sans = S.sans; let h = '';
+  const startBlack = S.startBlack;
+  const list = startBlack ? ['…', ...sans] : sans;
+  for (let i = 0; i < list.length; i += 2) h += `<span class="n">${i / 2 + 1}.</span><span>${esc(list[i])}</span><span>${esc(list[i + 1] || '')}</span>`;
+  const mv = $('moves'); mv.innerHTML = h; mv.scrollTop = mv.scrollHeight;
+  // eval
+  if (inGame && P.ks[0] >= 0 && P.ks[1] >= 0) {
+    let v = E.evalQ(P), txt;
+    const st = S.over ? P.status() : null;
+    if (st === 'mate') v = P.w ? -5000 : 5000;
+    const pct = 50 + 50 * Math.tanh(v / 700);
+    $('evFill').style.width = pct + '%';
+    const pawns = Math.abs(v / 100).toFixed(1);
+    if (st === 'mate') txt = P.w ? 'Ganaron las negras' : 'Ganaron las blancas';
+    else if (Math.abs(v) < 60) txt = 'Posición igualada';
+    else txt = `Ventaja ${v > 0 ? 'blancas' : 'negras'}: unos ${pawns} puntos`;
+    const mine = (v > 0) === S.white;
+    if (!st && Math.abs(v) >= 60) txt += mine ? ' (a tu favor)' : ' (a favor de la computadora)';
+    $('evTxt').textContent = txt;
+  }
+  $('bMoves').setAttribute('aria-pressed', String(S.showMoves));
+  $('bSound').setAttribute('aria-pressed', String(S.sound));
+}
+function afterBoardChange() { drawOverlays(); updatePanel(); }
+
+/* ---------------- interaction ---------------- */
+function isPlayerTurn() { return S.mode === 'lesson' ? S.pos.w : S.pos.w === S.white; }
+function onSquare(s) {
+  ac();
+  if (S.mode === 'menu' || S.busy || S.over) return;
+  const P = S.pos, p = P.b[s];
+  if (S.mode === 'lesson') {
+    const L = LESSONS[S.lesson];
+    if (L.kind === 'click') { clickLesson(s); return; }
+    if (L.kind === 'game' || S.lessonDone) return;
+  } else if (!isPlayerTurn()) { tip(S.mode === 'online' ? `Espera tu turno: le toca a <b>${esc(O.opp.nombre)}</b>.` : 'Espera tu turno: la computadora está moviendo.'); return; }
+  if (S.sel >= 0) { const ms = S.selMoves.filter(m => m.t === s); if (ms.length) { choose(ms); return; } }
+  if (p && E.isW(p) === P.w) { select(s); return; }
+  if (S.sel >= 0 && learning()) { tip(`Esa casilla (${sq(s)}) no es un movimiento posible para ${el(P.b[S.sel])}. Elige un círculo verde${S.selMoves.some(m => m.c) ? ' o un anillo rojo' : ''}.`); sfx.err(); }
+  else if (p && learning()) tip(`Esa es una pieza ${E.isW(p) ? 'blanca' : 'negra'}: ${el(p)}. Ahora te toca mover las ${P.w ? 'blancas' : 'negras'}.`);
+  S.sel = -1; drawOverlays();
+}
+function select(s) {
+  const P = S.pos, p = P.b[s];
+  S.sel = s; S.selMoves = P.legal().filter(m => m.f === s); S.hint = S.mode === 'lesson' ? S.hint : null;
+  drawOverlays(); sfx.select();
+  if (learning()) {
+    const n = new Set(S.selMoves.map(m => m.t)).size, caps = S.selMoves.some(m => m.c);
+    let t = `<b>${cap(el(p))}</b> en ${sq(s)}. ${RULE[T(p)]} `;
+    if (n) t += `Tiene <b>${n}</b> jugada${n > 1 ? 's' : ''} posible${n > 1 ? 's' : ''}: <span style="color:var(--green)">círculo verde</span> para mover${caps ? ', <span style="color:var(--red)">anillo rojo</span> para capturar' : ''}.`;
+    else t += P.inCheck(P.w) ? 'Ahora no puede moverse: tu rey está en jaque y esta pieza no lo puede salvar.' : `Ahora no puede moverse: está bloquead${gs(p)} o debe proteger al rey.`;
+    tip(t);
+  }
+}
+async function choose(ms) {
+  let m = ms[0];
+  if (ms.length > 1) { const pr = await pickPromo(E.isW(m.p)); m = ms.find(x => x.pr === pr) || ms[0]; }
+  playerMove(m);
+}
+function pickPromo(white) {
+  return new Promise(res => {
+    const box = $('prBtns');
+    box.innerHTML = ['q', 'r', 'b', 'n'].map(p => `<button data-p="${p}"><span>${GLYPH[white ? p.toUpperCase() : p]}</span>${cap(nm(p))}</button>`).join('');
+    $('promo').hidden = false;
+    box.onclick = e => { const b = e.target.closest('button'); if (!b) return; $('promo').hidden = true; res(b.dataset.p); };
+  });
+}
+async function animatePlay(m, slow) {
+  S.animating = true;
+  const w = E.isW(m.p), g = PM[m.f];
+  const capSq = m.fl === 2 ? m.t + (w ? 8 : -8) : (m.c ? m.t : -1);
+  const victim = capSq >= 0 ? PM[capSq] : null;
+  const dist = Math.hypot((m.t & 7) - (m.f & 7), (m.t >> 3) - (m.f >> 3));
+  const dur = slow ? (0.6 + dist * 0.17) * S.speed : 0.3 + dist * 0.045;
+  const isN = T(m.p) === 'n';
+  if (slow) {
+    S.pulse = m.f; drawOverlays();
+    await tween(0.5 * S.speed, k => { g.position.y = 0.32 * ease(k); });
+  }
+  const startY = g.position.y;
+  PM[m.f] = null;
+  let rookP = null;
+  if (m.fl === 3 || m.fl === 4) {
+    const rf = m.fl === 3 ? (w ? 63 : 7) : (w ? 56 : 0), rt = m.fl === 3 ? (w ? 61 : 5) : (w ? 59 : 3), rg = PM[rf];
+    PM[rf] = null; PM[rt] = rg; rg.userData.sq = rt; rookP = moveMesh(rg, rf, rt, dur * 1.1, { arc: 0.7 });
+  }
+  if (victim) {
+    const hover = capSq === m.t ? 1.15 : 0;
+    await moveMesh(g, m.f, m.t, dur, { arc: isN ? 0.9 : 0.25, startY, endY: hover });
+    PM[capSq] = null;
+    await shatter(victim);
+    if (hover) await tween(0.28, k => { g.position.y = hover * (1 - ease(k)); });
+  } else {
+    await moveMesh(g, m.f, m.t, dur, { arc: isN ? 0.9 : (slow ? 0.12 : 0.22), startY, endY: 0 });
+  }
+  if (rookP) await rookP;
+  g.position.y = 0; g.userData.sq = m.t; PM[m.t] = g;
+  sfx.move();
+  if (m.pr) {
+    const ng = makePiece(w ? m.pr.toUpperCase() : m.pr); place(ng, m.t); ng.scale.setScalar(0.01); scene.add(ng);
+    crumble(g, true); PM[m.t] = ng; burst(m.t, 0xffc533); sfx.promo();
+    await tween(0.6, k => { const s = 0.92 * (k < 0.7 ? k / 0.7 * 1.15 : 1.15 - 0.15 * (k - 0.7) / 0.3); ng.scale.setScalar(Math.max(0.01, s)); });
+  }
+  S.pulse = -1; S.animating = false;
+}
+async function playerMove(m) {
+  S.busy = true; S.sel = -1; S.selMoves = []; S.hint = null; tip('');
+  const info = explain(S.pos, m), gen = S.gen;
+  drawOverlays();
+  await animatePlay(m, false);
+  if (gen !== S.gen) return;
+  S.pos.play(m); S.sans.push(info.san); S.last = m;
+  afterBoardChange();
+  if (info.check) sfx.check();
+  if (S.mode === 'lesson') { lessonAfterMove(m, info); return; }
+  if (S.mode === 'online') { onlineMyMove(m, info); return; }
+  reportMove(info, 'tu');
+  pcReact(info, m, false);
+  if (learning() && S.opp) {
+    const o = S.opp;
+    if (o.mate && !info.mate) say({ h: 'Oportunidad perdida', sub: `Tenías <b>jaque mate</b> con ${esc(o.mateSan)}. ¡Busca siempre jaques y capturas primero!` });
+    else if (o.free && !(m.c && PV[T(m.c)] >= PV[T(o.free.m.c)])) say({ h: 'Consejo del maestro', sub: `Podías capturar ${un(o.free.m.c)} en ${sq(o.free.m.t)} con ${el(o.free.m.p)}${o.free.safe ? ' sin ningún riesgo' : ' y salir ganando material'}. Antes de mover, revisa qué piezas rivales están sin defensa.` });
+  }
+  S.opp = null;
+  if (await checkEnd()) return;
+  S.busy = false;
+  computerTurn();
+}
+async function computerTurn() {
+  if (S.over || S.mode !== 'game') return;
+  S.busy = true; setThinking(true, 'La computadora está pensando…');
+  const gen = S.gen, t0 = performance.now();
+  const r = await think(S.pos.fen(), S.level);
+  const minWait = 650 * S.speed, el0 = performance.now() - t0;
+  if (el0 < minWait) await wait(minWait - el0);
+  if (gen !== S.gen) return;
+  setThinking(false);
+  if (!r) { S.busy = false; return; }
+  const m = S.pos.legal().find(x => x.f === r.m.f && x.t === r.m.t && x.pr === r.m.pr);
+  if (!m) { S.busy = false; return; }
+  const info = explain(S.pos, m);
+  tip(`La computadora mueve ${el(m.p)} de ${sq(m.f)}…`);
+  await animatePlay(m, true);
+  if (gen !== S.gen) return;
+  S.pos.play(m); S.sans.push(info.san); S.last = m;
+  afterBoardChange();
+  if (info.check) sfx.check();
+  tip('');
+  reportMove(info, 'rival');
+  pcReact(info, m, true);
+  if (await checkEnd()) return;
+  S.busy = false;
+  playerTurnStart();
+}
+function playerTurnStart() {
+  if (S.mode !== 'game') return;
+  const P = S.pos;
+  if (learning()) {
+    S.opp = findOpps(P);
+    if (P.inCheck(P.w)) tip('<b>¡Tu rey está en jaque!</b> Debes salir: mover el rey, tapar el ataque o capturar la pieza que da jaque. Solo se iluminan las jugadas legales.');
+    else if (S.opp.mate) tip('<b>Consejo:</b> ¡existe una jugada que da <b>jaque mate</b>! Busca con calma entre tus jaques.');
+    else if (S.opp.free) tip(`<b>Consejo:</b> hay una captura que te hace ganar material. ¿La encuentras? (Pista: mira ${el(S.opp.free.m.c)} rival.)`);
+    else tip('Tu turno. Toca una de tus piezas para ver a dónde puede moverse.');
+  } else if (P.inCheck(P.w)) tip('<b>¡Jaque!</b> Tu rey está atacado.');
+  else tip('');
+}
+async function checkEnd() {
+  const P = S.pos, st = P.status();
+  if (!st) return false;
+  S.over = true; S.busy = false; updatePanel();
+  let t, p, win = null;
+  if (st === 'mate') {
+    win = P.w !== S.white;
+    t = win ? '¡Jaque mate! Ganaste' : S.mode === 'online' ? `Jaque mate: ganó ${O.opp.nombre}` : 'Jaque mate: ganó la computadora';
+    p = win ? 'Atrapaste al rey rival: está en jaque y no tiene escapatoria. ¡Excelente partida!' : 'Tu rey quedó en jaque sin ninguna jugada para escapar. Revisa las explicaciones del maestro y vuelve a intentarlo: así se aprende.';
+    await wait(500);
+    const kg = PM[P.ks[P.w ? 0 : 1]]; PM[P.ks[P.w ? 0 : 1]] = null; await shatter(kg);
+    win ? sfx.win() : sfx.lose();
+  } else {
+    t = 'Tablas (empate)';
+    p = { stalemate: 'Ahogado: quien debía mover no está en jaque pero no tiene ninguna jugada legal.', fifty: 'Regla de las 50 jugadas: pasaron 50 jugadas de cada bando sin capturas ni movimientos de peón.', repetition: 'La misma posición se repitió tres veces.', material: 'No queda material suficiente para dar jaque mate.' }[st];
+  }
+  say({ h: esc(t), sub: p, big: true });
+  if (S.mode === 'online') { O.endShown = true; tip(''); onlineResultWrite(st); showOnlineOver(t, p); return true; }
+  setTimeout(() => { $('ovT').textContent = t; $('ovP').textContent = p; $('over').hidden = false; }, 1600);
+  return true;
+}
+
+/* ---------------- lessons ---------------- */
+function loadLesson(i, keep) {
+  S.mode = 'lesson'; S.gen++; S.lesson = i; const L = LESSONS[i];
+  S.pos = new E.Pos(L.fen); S.sans = []; S.startBlack = false; S.last = null; S.sel = -1; S.selMoves = []; S.hint = null; S.over = false; S.busy = false; S.lessonDone = false;
+  S.stars = L.kind === 'stars' ? L.stars.map(idx) : []; S.target = L.kind === 'click' ? idx(L.target) : -1; S.showTarget = false; S.moveCount = 0;
+  S.white = true; S.showMoves = true; setThinking(false); setModeUI();
+  syncBoard(); afterBoardChange();
+  if (!keep) { setView(true); renderLessonCard(); clearTeacher({ h: L.title, sub: L.kind === 'game' ? 'Cuando estés listo, empieza la partida guiada.' : 'Lee la lección y cumple el objetivo. Si te atoras, pulsa <b>Pista</b>.' }); }
+  updatePill();
+}
+function updatePill() {
+  const L = LESSONS[S.lesson], pill = $('pill');
+  if (S.mode !== 'lesson') { pill.innerHTML = ''; return; }
+  let x = `Lección ${S.lesson + 1}: ${esc(L.goal)}`;
+  if (L.kind === 'stars') x += ` · <b>Faltan ${S.stars.length}</b>`;
+  if (S.lessonDone) x = `<b>¡Lección ${S.lesson + 1} completada!</b> Pulsa “Siguiente”.`;
+  pill.innerHTML = x;
+}
+function renderLessonCard() {
+  const c = $('lessonCard'), L = LESSONS[S.lesson];
+  c.hidden = S.mode !== 'lesson';
+  if (c.hidden) return;
+  const dots = LESSONS.map((_, i) => `<i class="${i === S.lesson ? 'cur' : S.done.has(i) ? 'done' : ''}"></i>`).join('');
+  const last = S.lesson === LESSONS.length - 1;
+  c.innerHTML = `<div class="lc-top"><span>Lección ${S.lesson + 1} de ${LESSONS.length}</span><button id="lcList">Ver todas</button></div><h2>${L.title}</h2><div class="lc-text">${L.text}</div><div class="goal"><b>Objetivo:</b> ${L.goal}</div><div class="dots">${dots}</div>
+  <div class="lc-nav"><button id="lcPrev" ${S.lesson === 0 ? 'disabled' : ''}>Anterior</button><button id="lcReset">Reiniciar</button>${L.kind === 'game' ? '<button id="lcGame" class="primary glow">Empezar partida guiada</button>' : `<button id="lcNext" class="primary ${S.lessonDone ? 'glow' : ''}" ${last ? 'disabled' : ''}>Siguiente</button>`}</div>`;
+  $('lcList').onclick = openLessonList;
+  $('lcPrev').onclick = () => loadLesson(Math.max(0, S.lesson - 1));
+  $('lcReset').onclick = () => loadLesson(S.lesson);
+  if ($('lcNext')) $('lcNext').onclick = () => loadLesson(Math.min(LESSONS.length - 1, S.lesson + 1));
+  if ($('lcGame')) $('lcGame').onclick = () => { S.done.add(S.lesson); save(); startGame('aprendizaje'); };
+}
+function lessonSuccess(text) {
+  S.lessonDone = true; S.done.add(S.lesson); save();
+  toast('¡Muy bien!'); sfx.win();
+  say({ h: '¡Objetivo cumplido!', good: text, big: true });
+  tip(S.lesson < LESSONS.length - 1 ? 'Pulsa <b>Siguiente</b> para continuar con la próxima lección.' : '');
+  renderLessonCard(); updatePill();
+}
+function clickLesson(s) {
+  const P = S.pos, p = P.b[s];
+  if (s === S.target) { S.showTarget = true; drawOverlays(); burst(s, 0xffc533); lessonSuccess(`¡Exacto! Esa es la casilla <b>${sq(s)}</b>${p ? `, donde está ${el(p)}` : ''}: columna <b>${sq(s)[0]}</b>, fila <b>${sq(s)[1]}</b>.`); return; }
+  sfx.err();
+  tip(`Tocaste la casilla <b>${sq(s)}</b>${p ? `, donde está ${el(p)} ${E.isW(p) ? 'blanc' + gs(p) : 'negr' + gs(p)}` : ''}. ¡Sigue buscando!`);
+}
+function lessonAfterMove(m, info) {
+  const L = LESSONS[S.lesson];
+  S.busy = false;
+  if (L.kind === 'stars') {
+    S.moveCount++;
+    const i = S.stars.indexOf(m.t);
+    if (i >= 0) { S.stars.splice(i, 1); sfx.star(); burst(m.t, 0xffc533); }
+    S.pos.w = true; S.pos.ep = -1;
+    if (!S.stars.length) { drawOverlays(); lessonSuccess(`Recogiste todas las estrellas en <b>${S.moveCount}</b> movimiento${S.moveCount > 1 ? 's' : ''}. ${RULE[T(m.pr ? m.pr : m.p)]}`); return; }
+    drawOverlays(); updatePill();
+    tip(i >= 0 ? `¡Estrella! Te falta${S.stars.length > 1 ? 'n' : ''} ${S.stars.length}.` : 'Esa casilla no tenía estrella, pero no pasa nada. Sigue intentando.');
+    return;
+  }
+  const P = S.pos;
+  const ok = L.kind === 'any' || L.test(m, info, P);
+  if (ok) {
+    const extra = L.kind === 'any' ? info.why.join(' ') : (info.why[0] || '');
+    say({ h: 'Tú jugaste', san: info.san, sub: info.head, tags: info.tags });
+    lessonSuccess((L.kind === 'any' ? '¡Saliste del jaque! ' : '¡Correcto! ') + extra);
+  } else {
+    sfx.err();
+    say({ h: 'Casi…', san: info.san, sub: info.head, warn: L.fail(m, info, P) });
+    S.busy = true; const gen = S.gen;
+    setTimeout(() => { if (gen === S.gen) { loadLesson(S.lesson, true); tip('Inténtalo de nuevo. Si necesitas ayuda, pulsa <b>Pista</b>.'); } }, 2200);
+  }
+}
+function openLessonList() {
+  $('llGrid').innerHTML = LESSONS.map((L, i) => `<button data-i="${i}" class="${S.done.has(i) ? 'done' : ''} ${S.mode === 'lesson' && i === S.lesson ? 'cur' : ''}"><span class="n">${i + 1}</span>${L.title}</button>`).join('');
+  $('lessonList').hidden = false;
+}
+$('llGrid').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('lessonList').hidden = true; $('menu').hidden = true; ctl.autoRotate = false; loadLesson(+b.dataset.i); };
+$('llClose').onclick = () => { $('lessonList').hidden = true; };
+
+/* ---------------- game control ---------------- */
+const WELCOME = {
+  aprendizaje: ['Partida guiada', 'Juegas con las blancas. Te mostraré los movimientos posibles, te daré consejos y te explicaré cada jugada. ¡Empieza moviendo un peón central o un caballo!'],
+  bajo: ['Nivel bajo', 'La computadora juega de forma sencilla y a veces se equivoca. Aprovecha para practicar: busca piezas sin defensa y jaques.'],
+  medio: ['Nivel medio', 'La computadora calcula unas 3 jugadas adelante y castiga las piezas que dejes sin defensa. Piensa antes de mover.'],
+  avanzado: ['Nivel avanzado', 'La computadora calcula muchas jugadas adelante. Desarrolla tus piezas, enroca pronto y no regales nada.']
+};
+function startGame(level) {
+  S.mode = 'game'; S.level = level; S.gen++;
+  S.pos = new E.Pos(); S.sans = []; S.last = null; S.sel = -1; S.selMoves = []; S.hint = null; S.over = false; S.busy = false; S.stars = []; S.target = -1; S.opp = null;
+  S.white = level === 'aprendizaje' ? true : S.prefColor === 'r' ? Math.random() < 0.5 : S.prefColor === 'w';
+  S.startBlack = false;
+  S.showMoves = level !== 'avanzado' && level !== 'medio' ? true : S.showMoves;
+  if (level === 'aprendizaje') S.showMoves = true;
+  S.started = true;
+  $('menu').hidden = true; $('over').hidden = true; ctl.autoRotate = false; setThinking(false);
+  $('lessonCard').hidden = true; $('pill').innerHTML = ''; setModeUI();
+  setView(S.white);
+  syncBoard(); afterBoardChange();
+  const w = WELCOME[level];
+  clearTeacher({ h: w[0], sub: w[1] + (level !== 'aprendizaje' ? ` Juegas con las <b>${S.white ? 'blancas' : 'negras'}</b>.` : '') });
+  if (!S.white) computerTurn(); else playerTurnStart();
+}
+function undo() {
+  if (S.animating) { toast('Espera…'); return; }
+  if (S.mode === 'lesson') { loadLesson(S.lesson, true); tip('Lección reiniciada.'); return; }
+  if (S.mode !== 'game') return;
+  const P = S.pos;
+  if (!P.st.length) { tip('No hay jugadas para deshacer.'); return; }
+  S.gen++; setThinking(false); $('over').hidden = true;
+  do { P.undo(); S.sans.pop(); } while (P.st.length && P.w !== S.white);
+  S.over = false; S.busy = false; S.last = P.st.length ? P.st[P.st.length - 1].m : null; S.sel = -1; S.selMoves = []; S.hint = null;
+  syncBoard(); afterBoardChange();
+  say({ h: 'Jugada deshecha', sub: 'Volvimos atrás. Piensa otra opción con calma.' });
+  if (P.w !== S.white) computerTurn(); else playerTurnStart();
+}
+async function hint() {
+  ac();
+  if (S.mode === 'lesson') {
+    const L = LESSONS[S.lesson];
+    if (L.kind === 'click') { S.showTarget = true; drawOverlays(); }
+    if (L.sol && !S.lessonDone) { S.hint = { f: idx(L.sol.slice(0, 2)), t: idx(L.sol.slice(2, 4)) }; drawOverlays(); }
+    tip(`<b>Pista:</b> ${L.hint || 'Lee el objetivo con atención.'}`);
+    return;
+  }
+  if (S.mode !== 'game' || S.busy || S.over || !isPlayerTurn()) return;
+  S.busy = true; setThinking(true, 'El maestro está analizando…');
+  const gen = S.gen, r = await think(S.pos.fen(), 'pista');
+  setThinking(false); if (gen !== S.gen) return; S.busy = false;
+  if (!r) return;
+  const m = S.pos.legal().find(x => x.f === r.m.f && x.t === r.m.t && x.pr === r.m.pr); if (!m) return;
+  const info = explain(S.pos, m);
+  S.hint = m; S.sel = -1; drawOverlays();
+  say({ h: 'Pista del maestro', san: info.san, sub: `Te sugiero: ${info.head} (flecha dorada).`, tags: info.tags, why: info.why });
+}
+
+/* ---------------- buttons ---------------- */
+$('bHint').onclick = hint;
+$('bUndo').onclick = undo;
+$('bMoves').onclick = () => { S.showMoves = !S.showMoves; afterBoardChange(); };
+$('bSound').onclick = () => { S.sound = !S.sound; ac(); updatePanel(); };
+$('bLessons').onclick = openLessonList;
+$('bMenu').onclick = () => { $('bContinue').hidden = S.mode === 'menu'; $('menu').hidden = false; };
+$('bFlip').onclick = () => { const cur = new THREE.Spherical().setFromVector3(cam.position.clone().sub(ctl.target)); setView(Math.abs(cur.theta) > Math.PI / 2); };
+$('bView').onclick = () => setView(S.white);
+$('bContinue').onclick = () => { $('menu').hidden = true; };
+document.querySelectorAll('.card').forEach(b => b.onclick = () => {
+  ac(); const lv = b.dataset.lv;
+  $('menu').hidden = true; ctl.autoRotate = false;
+  if (lv === 'aprendizaje') { let i = 0; while (i < LESSONS.length - 1 && S.done.has(i)) i++; loadLesson(i); }
+  else startGame(lv);
+});
+function seg(id, key, parse) {
+  const box = $(id);
+  const set = v => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(v))));
+  set(S[key]);
+  box.onclick = e => { const b = e.target.closest('button'); if (!b) return; S[key] = parse(b.dataset.v); set(b.dataset.v); save(); };
+}
+seg('segColor', 'prefColor', v => v);
+seg('segSpeed', 'speed', v => +v);
+$('ovAgain').onclick = () => { if (S.mode === 'online') { askRematch(); return; } $('over').hidden = true; startGame(S.level); };
+$('ovLook').onclick = () => { $('over').hidden = true; };
+$('ovMenu').onclick = () => { if (S.mode === 'online') { leaveGame(true); return; } $('over').hidden = true; $('bContinue').hidden = true; $('menu').hidden = false; };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('lessonList').hidden = true; if (S.mode !== 'menu') $('menu').hidden = true; } });
+
+
+/* =====================================================================
+   EN LÍNEA (Firebase Realtime Database + Auth anónima) y EMOTES
+   ===================================================================== */
+const FB_BASE = 'https://www.gstatic.com/firebasejs/11.10.0/';
+const FB_CFG = {
+  apiKey: 'AIzaSyBF5vS4PTTUdc_SvsgEq2cSFhXwiQZ4438',
+  authDomain: 'ajedrez-online-4d763.firebaseapp.com',
+  databaseURL: 'https://ajedrez-online-4d763-default-rtdb.firebaseio.com',
+  projectId: 'ajedrez-online-4d763',
+  storageBucket: 'ajedrez-online-4d763.firebasestorage.app',
+  messagingSenderId: '1080485109940',
+  appId: '1:1080485109940:web:aa9100ff6d2575720cf7e1'
+};
+const EMOTES = [
+  { k: 'hola', e: '👋', t: '¡Hola!' }, { k: 'suerte', e: '🍀', t: '¡Suerte!' }, { k: 'wow', e: '😮', t: '¡Wow!' }, { k: 'jaja', e: '😂', t: '¡Jajaja!' },
+  { k: 'pensar', e: '🤔', t: 'Mmm… déjame pensar' }, { k: 'rapido', e: '⏰', t: '¡Apúrate!' }, { k: 'grr', e: '😤', t: '¡Grrr!' }, { k: 'llorar', e: '😭', t: '¡Noooo!' },
+  { k: 'fuego', e: '🔥', t: '¡Estoy en llamas!' }, { k: 'rey', e: '👑', t: '¡Soy el rey del tablero!' }, { k: 'gracias', e: '🙏', t: '¡Gracias!' }, { k: 'gg', e: '🤝', t: '¡Buena partida!' }
+];
+const EMO = Object.fromEntries(EMOTES.map(x => [x.k, x]));
+const ESND = {
+  hola: () => { tone(523, 0.14, 'triangle', 0.16); tone(784, 0.22, 'triangle', 0.16, 0.13); },
+  suerte: () => [1319, 1568, 1760, 2093].forEach((f, i) => tone(f, 0.18, 'sine', 0.09, i * 0.06)),
+  wow: () => tone(300, 0.55, 'sine', 0.18, 0, 900),
+  jaja: () => [760, 700, 640, 590, 540].forEach((f, i) => tone(f, 0.07, 'square', 0.05, i * 0.09)),
+  pensar: () => { tone(220, 0.7, 'triangle', 0.12, 0, 196); tone(247, 0.5, 'sine', 0.06, 0.2); },
+  rapido: () => [0, 0.25, 0.5, 0.75].forEach((t, i) => tone(i % 2 ? 800 : 1200, 0.05, 'square', 0.06, t)),
+  grr: () => { tone(110, 0.55, 'sawtooth', 0.1, 0, 85); noise(0.5, 0.15, 500, 150); },
+  llorar: () => { tone(620, 0.3, 'sine', 0.13, 0, 480); tone(560, 0.3, 'sine', 0.13, 0.3, 420); tone(500, 0.5, 'sine', 0.13, 0.6, 300); },
+  fuego: () => { noise(0.8, 0.35, 300, 3500); tone(180, 0.6, 'sawtooth', 0.05, 0, 520); },
+  rey: () => [392, 523, 659, 784].forEach((f, i) => tone(f, i === 3 ? 0.5 : 0.16, 'triangle', 0.13, i * 0.13)),
+  gracias: () => { tone(880, 0.6, 'sine', 0.1); tone(1319, 0.7, 'sine', 0.07, 0.12); },
+  gg: () => { tone(523, 0.7, 'triangle', 0.09); tone(659, 0.7, 'triangle', 0.08, 0.05); tone(784, 0.8, 'triangle', 0.08, 0.1); }
+};
+const O = { D: null, db: null, auth: null, uid: null, me: null, players: {}, unsub: [], gUnsub: null, gameId: null, game: null, opp: null,
+  inRetos: {}, outReto: null, outTimer: 0, emoteSeen: {}, myEmoteC: 0, lastEmote: 0, mutedOpp: false, filter: 'todos', oppGone: 0, oppTimer: 0,
+  remote: [], pumping: false, endShown: false, online: false, handled: new Set() };
+try { O.me = JSON.parse(localStorage.getItem('ajedrez3d-perfil') || 'null'); } catch (e) { O.me = null; }
+const ref = p => O.D.ref(O.db, p);
+const fbErr = e => { console.error(e); lobbyNote(`Error de conexión: ${esc(e && (e.code || e.message) || e)}`); };
+
+/* ---------- emotes (online y contra la computadora) ---------- */
+{
+  const pal = $('emoPal');
+  pal.innerHTML = EMOTES.map(x => `<button data-k="${x.k}" title="${x.t}"><span>${x.e}</span><small>${x.t.replace(/[¡!…]/g, '')}</small></button>`).join('') + '<button id="emoMute" class="wide" aria-pressed="false">Silenciar rival</button>';
+  pal.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'emoMute') { O.mutedOpp = !O.mutedOpp; b.setAttribute('aria-pressed', String(O.mutedOpp)); b.textContent = O.mutedOpp ? 'Rival silenciado' : 'Silenciar rival'; return; }
+    sendEmote(b.dataset.k);
+  };
+  $('emoBtn').onclick = () => { ac(); pal.hidden = !pal.hidden; };
+}
+function showEmoteBtn(on) { $('emoBtn').hidden = !on; if (!on) $('emoPal').hidden = true; }
+function showEmote(k, mine, name) {
+  const x = EMO[k]; if (!x) return;
+  if (!mine && O.mutedOpp) return;
+  const slot = $(mine ? 'emoMe' : 'emoOp');
+  slot.innerHTML = `<div class="emo-b"><div class="emo-e">${x.e}</div><div class="emo-t"><b>${esc(name)}</b>${esc(x.t)}</div></div>`;
+  slot.classList.remove('on'); void slot.offsetWidth; slot.classList.add('on');
+  clearTimeout(slot._t); slot._t = setTimeout(() => slot.classList.remove('on'), 2800);
+  if (ESND[k]) ESND[k]();
+}
+function sendEmote(k) {
+  const now = Date.now();
+  if (now - O.lastEmote < 2500) { $('emoBtn').classList.add('cool'); return; }
+  O.lastEmote = now; $('emoPal').hidden = true;
+  const b = $('emoBtn'); b.classList.add('cool'); setTimeout(() => b.classList.remove('cool'), 2500);
+  showEmote(k, true, S.mode === 'online' && O.me ? O.me.nombre : 'Tú');
+  if (S.mode === 'online' && O.gameId) {
+    O.myEmoteC++;
+    O.D.set(ref(`partidas/${O.gameId}/emote/${O.uid}`), { k, c: O.myEmoteC, t: O.D.serverTimestamp() }).catch(fbErr);
+  } else if (S.mode === 'game' && Math.random() < 0.6) {
+    const reply = { hola: 'hola', suerte: 'gracias', gracias: 'gg', gg: 'gg', jaja: 'grr', grr: 'jaja', rapido: 'pensar', fuego: 'wow', rey: 'grr', llorar: 'jaja', wow: 'fuego', pensar: 'rapido' }[k];
+    setTimeout(() => { if (S.mode === 'game') showEmote(reply, false, 'Computadora'); }, 1300);
+  }
+}
+// la computadora reacciona a lo que pasa en la partida
+function pcReact(info, m, byPC) {
+  if (S.mode !== 'game' || Math.random() > 0.45) return;
+  let k = null;
+  if (byPC) { if (info.mate) k = 'rey'; else if (m.c && PV[T(m.c)] >= 5) k = 'jaja'; else if (info.check) k = 'fuego'; else if (info.tags.some(t => t.txt === 'Doble ataque')) k = 'wow'; }
+  else { if (m.c && PV[T(m.c)] >= 5) k = 'llorar'; else if (info.check) k = 'wow'; else if (m.c && PV[T(m.c)] >= 3) k = 'grr'; }
+  if (k) setTimeout(() => showEmote(k, false, 'Computadora'), 700);
+}
+
+/* ---------- conexión ---------- */
+async function fbInit() {
+  if (O.db) return;
+  const [A, Au, D] = await Promise.all([import(FB_BASE + 'firebase-app.js'), import(FB_BASE + 'firebase-auth.js'), import(FB_BASE + 'firebase-database.js')]);
+  const app = A.initializeApp(FB_CFG);
+  O.auth = Au.getAuth(app); O.D = D; O.db = D.getDatabase(app);
+  const cred = await Au.signInAnonymously(O.auth);
+  O.uid = cred.user.uid;
+}
+function playerData() {
+  return { nombre: O.me.nombre, grupo: O.me.grupo, estado: O.gameId ? 'jugando' : 'disponible', partida: O.gameId || null, t: O.D.serverTimestamp() };
+}
+function setEstado() { if (O.online) O.D.update(ref('jugadores/' + O.uid), { estado: O.gameId ? 'jugando' : 'disponible', partida: O.gameId || null }).catch(fbErr); }
+async function openOnline() {
+  ac();
+  $('menu').hidden = true; $('lobby').hidden = false; ctl.autoRotate = true;
+  if (!O.me) { renderProfile(); return; }
+  renderLobby(true);
+  if (O.online) return;
+  try { await fbInit(); }
+  catch (e) {
+    console.error(e);
+    lobbyNote('No se pudo conectar con el servidor del juego. Revisa tu internet. Si estás viendo la página dentro de Claude, el modo en línea solo funciona en la página publicada (por ejemplo en GitHub Pages).');
+    return;
+  }
+  goOnline();
+}
+function goOnline() {
+  const D = O.D, meRef = ref('jugadores/' + O.uid);
+  O.online = true;
+  O.unsub.push(D.onValue(ref('.info/connected'), s => {
+    if (s.val() !== true) { lobbyNote('Reconectando…'); return; }
+    D.onDisconnect(meRef).remove().then(() => D.set(meRef, playerData())).then(() => { lobbyNote(''); renderLobby(); }).catch(fbErr);
+  }));
+  O.unsub.push(D.onValue(ref('jugadores'), s => { O.players = s.val() || {}; renderLobby(); watchOpp(); }, fbErr));
+  O.unsub.push(D.onValue(ref('retos/' + O.uid), s => { O.inRetos = s.val() || {}; onRetos(); }, fbErr));
+  O.unsub.push(D.onValue(ref('respuestas/' + O.uid), s => {
+    const v = s.val() || {};
+    for (const [from, resp] of Object.entries(v)) { D.remove(ref(`respuestas/${O.uid}/${from}`)); handleResp(from, resp); }
+  }, fbErr));
+  // ¿había una partida sin terminar?
+  let last = null; try { last = localStorage.getItem('ajedrez3d-online-partida'); } catch (e) { }
+  if (last) D.get(ref('partidas/' + last)).then(s => {
+    const g = s.val();
+    if (g && g.estado === 'jugando' && (g.blancas.uid === O.uid || g.negras.uid === O.uid)) { lobbyNote('Reconectando a tu partida…'); joinGame(last); }
+    else { try { localStorage.removeItem('ajedrez3d-online-partida'); } catch (e) { } }
+  }).catch(() => { });
+}
+function goOffline() {
+  if (!O.online) return;
+  cancelReto();
+  O.unsub.splice(0).forEach(u => { try { u(); } catch (e) { } });
+  O.D.onDisconnect(ref('jugadores/' + O.uid)).cancel();
+  O.D.remove(ref('jugadores/' + O.uid));
+  O.online = false; O.players = {}; O.inRetos = {};
+}
+
+/* ---------- sala de espera ---------- */
+const GRUPOS = ['1°', '2°', '3°'].flatMap(g => 'ABCDEFGH'.split('').map(l => g + l)).concat(['Docente', 'Invitado']);
+function lobbyNote(html) { const n = $('lbNote'); n.innerHTML = html; n.hidden = !html; }
+function renderProfile() {
+  const p = O.me || { nombre: '', grupo: '3°A' };
+  $('lbBody').innerHTML = `<form id="pfForm" class="pf"><p>Escribe cómo quieres que te vean tus compañeros. Usa tu nombre o un apodo respetuoso.</p>
+  <label>Nombre o apodo<input id="pfName" maxlength="18" required autocomplete="off" value="${esc(p.nombre)}" placeholder="Ej. Ana López"></label>
+  <label>Grupo<select id="pfGroup">${GRUPOS.map(g => `<option ${g === p.grupo ? 'selected' : ''}>${g}</option>`).join('')}</select></label>
+  <button class="btn primary">Entrar a la sala</button></form>`;
+  $('pfName').focus();
+  $('pfForm').onsubmit = e => {
+    e.preventDefault();
+    const nombre = $('pfName').value.replace(/\s+/g, ' ').trim().slice(0, 18);
+    if (nombre.length < 2) { $('pfName').focus(); return; }
+    O.me = { nombre, grupo: $('pfGroup').value };
+    try { localStorage.setItem('ajedrez3d-perfil', JSON.stringify(O.me)); } catch (e2) { }
+    if (O.online) O.D.update(ref('jugadores/' + O.uid), { nombre: O.me.nombre, grupo: O.me.grupo }).catch(fbErr);
+    openOnline();
+  };
+}
+function renderLobby(force) {
+  if ($('lobby').hidden && !force) return;
+  if (!O.me) return;
+  const list = Object.entries(O.players).filter(([u]) => u !== O.uid)
+    .filter(([, p]) => O.filter === 'todos' || p.grupo === O.me.grupo)
+    .sort((a, b) => (a[1].estado === 'disponible' ? 0 : 1) - (b[1].estado === 'disponible' ? 0 : 1) || String(a[1].nombre).localeCompare(String(b[1].nombre)));
+  const total = Object.keys(O.players).filter(u => u !== O.uid).length;
+  const out = O.outReto;
+  const rows = list.map(([u, p]) => {
+    const busy = p.estado !== 'disponible', waiting = out && out.to === u;
+    return `<li><span class="av2">${esc(String(p.nombre || '?')[0].toUpperCase())}</span><span class="nm"><b>${esc(p.nombre)}</b><small>${esc(p.grupo)}</small></span>
+    <span class="st ${busy ? 'busy' : ''}">${busy ? 'Jugando' : 'Disponible'}</span>
+    <button class="btn ${waiting ? '' : 'primary'}" data-u="${esc(u)}" ${busy || (out && !waiting) ? 'disabled' : ''}>${waiting ? 'Esperando…' : 'Retar'}</button></li>`;
+  }).join('');
+  $('lbBody').innerHTML = `<div class="me-row"><span>Tú: <b>${esc(O.me.nombre)}</b> · ${esc(O.me.grupo)} <span class="dot ${O.online ? 'on' : ''}"></span>${O.online ? 'En línea' : 'Conectando…'}</span><button class="lnk" id="lbEdit">Cambiar nombre</button></div>
+  ${out ? `<div class="out">Esperando a que <b>${esc(out.nombre)}</b> acepte tu reto… <button class="btn" id="lbCancel">Cancelar</button></div>` : ''}
+  <div class="flt"><button data-f="todos" aria-pressed="${O.filter === 'todos'}">Todos (${total})</button><button data-f="grupo" aria-pressed="${O.filter === 'grupo'}">Solo ${esc(O.me.grupo)}</button></div>
+  ${rows ? `<ul class="pl">${rows}</ul>` : `<p class="empty">${O.online ? 'Todavía no hay nadie más conectado. Comparte el enlace de esta página con tus compañeros: en cuanto entren aparecerán aquí.' : 'Conectando con el servidor…'}</p>`}`;
+  $('lbEdit').onclick = renderProfile;
+  if ($('lbCancel')) $('lbCancel').onclick = () => cancelReto();
+  $('lbBody').querySelector('.flt').onclick = e => { const b = e.target.closest('button'); if (!b) return; O.filter = b.dataset.f; renderLobby(); };
+  const pl = $('lbBody').querySelector('.pl'); if (pl) pl.onclick = e => { const b = e.target.closest('button[data-u]'); if (b && !b.disabled) sendReto(b.dataset.u); };
+}
+
+/* ---------- retos ---------- */
+async function sendReto(to) {
+  if (O.outReto || !O.online) return;
+  const p = O.players[to]; if (!p) return;
+  O.outReto = { to, nombre: p.nombre };
+  const rr = ref(`retos/${to}/${O.uid}`);
+  try { await O.D.set(rr, { nombre: O.me.nombre, grupo: O.me.grupo, t: O.D.serverTimestamp() }); O.D.onDisconnect(rr).remove(); }
+  catch (e) { O.outReto = null; fbErr(e); }
+  sfx.select(); renderLobby();
+  clearTimeout(O.outTimer); O.outTimer = setTimeout(() => { if (O.outReto && O.outReto.to === to) { cancelReto(); lobbyNote(`${esc(p.nombre)} no respondió a tiempo. Puedes retar a alguien más.`); } }, 30000);
+}
+function cancelReto() {
+  if (!O.outReto) return;
+  const rr = ref(`retos/${O.outReto.to}/${O.uid}`);
+  O.D.remove(rr); O.D.onDisconnect(rr).cancel();
+  O.outReto = null; clearTimeout(O.outTimer); renderLobby();
+}
+function onRetos() {
+  const box = $('retoBox');
+  const entries = Object.entries(O.inRetos);
+  if (O.gameId) { entries.forEach(([from]) => answerReto(from, false, true)); box.hidden = true; return; }
+  if (!entries.length) { box.hidden = true; return; }
+  const [from, rt] = entries[0];
+  box.innerHTML = `<div class="rb"><div class="rb-t">¡Te retan!</div><p><b>${esc(rt.nombre)}</b> (${esc(rt.grupo)}) quiere jugar una partida contigo.</p><div class="row-end"><button class="btn" id="rbNo">Rechazar</button><button class="btn primary" id="rbYes">Aceptar</button></div></div>`;
+  box.hidden = false; ESND.hola();
+  $('rbYes').onclick = () => answerReto(from, true);
+  $('rbNo').onclick = () => answerReto(from, false);
+}
+async function answerReto(from, ok, busy) {
+  const rt = O.inRetos[from] || {};
+  O.D.remove(ref(`retos/${O.uid}/${from}`));
+  $('retoBox').hidden = true;
+  if (!ok) { O.D.set(ref(`respuestas/${from}/${O.uid}`), { acepta: false, nombre: O.me.nombre, ocupado: !!busy }).catch(() => { }); return; }
+  if (!O.players[from]) { lobbyNote(`${esc(rt.nombre || 'Ese jugador')} ya se desconectó.`); return; }
+  cancelReto();
+  const id = O.D.push(ref('partidas')).key;
+  const meW = Math.random() < 0.5;
+  const mine = { uid: O.uid, nombre: O.me.nombre, grupo: O.me.grupo }, his = { uid: from, nombre: rt.nombre || 'Rival', grupo: rt.grupo || '' };
+  try {
+    await O.D.set(ref('partidas/' + id), { blancas: meW ? mine : his, negras: meW ? his : mine, juego: { n: 0, movs: '' }, estado: 'jugando', creada: O.D.serverTimestamp() });
+    await O.D.set(ref(`respuestas/${from}/${O.uid}`), { acepta: true, partida: id, nombre: O.me.nombre });
+  } catch (e) { fbErr(e); return; }
+  Object.keys(O.inRetos).filter(k => k !== from).forEach(k => answerReto(k, false, true));
+  joinGame(id);
+}
+function handleResp(from, resp) {
+  if (resp.acepta) {
+    if (O.handled.has(resp.partida)) return;
+    O.handled.add(resp.partida);
+    if (O.gameId) { O.D.update(ref('partidas/' + resp.partida), { estado: 'terminada', resultado: 'cancelada', motivo: 'cancelada' }).catch(() => { }); return; }
+    clearTimeout(O.outTimer); if (O.outReto) { O.D.onDisconnect(ref(`retos/${O.outReto.to}/${O.uid}`)).cancel(); } O.outReto = null;
+    joinGame(resp.partida);
+  } else if (O.outReto && O.outReto.to === from) {
+    O.outReto = null; clearTimeout(O.outTimer); renderLobby();
+    lobbyNote(`<b>${esc(resp.nombre)}</b> ${resp.ocupado ? 'ya está jugando otra partida' : 'rechazó tu reto'}. Puedes retar a alguien más.`);
+  }
+}
+
+/* ---------- partida en línea ---------- */
+async function joinGame(id) {
+  let g;
+  try { g = (await O.D.get(ref('partidas/' + id))).val(); } catch (e) { fbErr(e); return; }
+  if (!g) { lobbyNote('No se encontró la partida.'); return; }
+  if (O.gUnsub) { O.gUnsub(); O.gUnsub = null; }
+  O.gameId = id; O.game = g; O.endShown = false; O.remote = []; O.oppGone = 0; clearTimeout(O.oppTimer);
+  try { localStorage.setItem('ajedrez3d-online-partida', id); } catch (e) { }
+  setEstado();
+  const white = g.blancas.uid === O.uid;
+  O.opp = white ? g.negras : g.blancas;
+  O.emoteSeen = {}; const em = g.emote || {};
+  for (const u in em) O.emoteSeen[u] = em[u].c;
+  O.myEmoteC = em[O.uid] ? em[O.uid].c : 0;
+  S.mode = 'online'; S.level = 'online'; S.gen++;
+  S.white = white; S.pos = new E.Pos(); S.sans = []; S.startBlack = false; S.last = null; S.sel = -1; S.selMoves = []; S.hint = null;
+  S.over = false; S.busy = false; S.stars = []; S.target = -1; S.showMoves = true; S.opp = null;
+  for (const c of (g.juego && g.juego.movs ? g.juego.movs.split(' ') : [])) { const m = findMove(c); if (!m) break; S.sans.push(E.san(S.pos, m)); S.pos.play(m); S.last = m; }
+  $('lobby').hidden = true; $('menu').hidden = true; $('over').hidden = true; $('retoBox').hidden = true; ctl.autoRotate = false; setThinking(false);
+  $('lessonCard').hidden = true; $('pill').innerHTML = ''; setModeUI();
+  setView(S.white); syncBoard(); afterBoardChange();
+  clearTeacher({ h: 'Partida en línea', sub: `Juegas con las <b>${S.white ? 'blancas' : 'negras'}</b> contra <b>${esc(O.opp.nombre)}</b> (${esc(O.opp.grupo)}). Usa el botón de emotes para mandar reacciones. El maestro explicará las jugadas de los dos.` });
+  onlineTurnTip();
+  O.gUnsub = O.D.onValue(ref('partidas/' + id), s => onPartida(s.val()), fbErr);
+  if (g.estado !== 'jugando') onPartida(g);
+}
+function findMove(code) {
+  if (!code) return null;
+  const f = idx(code.slice(0, 2)), t = idx(code.slice(2, 4)), pr = code[4] || null;
+  return S.pos.legal().find(m => m.f === f && m.t === t && (m.pr || null) === pr) || null;
+}
+const moveCode = m => sq(m.f) + sq(m.t) + (m.pr || '');
+function onlineTurnTip() {
+  if (S.mode !== 'online' || S.over) return;
+  if (S.pos.w === S.white) tip(S.pos.inCheck(S.pos.w) ? '<b>¡Jaque!</b> Tu rey está atacado: debes salir del jaque.' : '<b>Tu turno.</b> Toca una de tus piezas.');
+  else tip(`Turno de <b>${esc(O.opp.nombre)}</b>. Espera su jugada…`);
+}
+function onPartida(g) {
+  if (!g || S.mode !== 'online') return;
+  O.game = g;
+  // emotes del rival
+  const em = g.emote || {};
+  for (const u in em) { if (u === O.uid) continue; if (O.emoteSeen[u] !== em[u].c) { O.emoteSeen[u] = em[u].c; showEmote(em[u].k, false, O.opp.nombre); } }
+  // jugadas nuevas
+  const movs = g.juego && g.juego.movs ? g.juego.movs.split(' ') : [];
+  O.remote = movs; pumpMoves();
+  // tablas
+  if (g.tablas && g.tablas !== O.uid && g.estado === 'jugando' && !S.over) {
+    say({ h: `${esc(O.opp.nombre)} te ofrece tablas`, sub: 'Si aceptas, la partida termina en empate.', good: '<button class="btn primary" id="tbYes">Aceptar tablas</button> <button class="btn" id="tbNo">Seguir jugando</button>' });
+    $('tbYes').onclick = () => O.D.update(ref('partidas/' + O.gameId), { estado: 'terminada', resultado: 'tablas', motivo: 'acuerdo', tablas: null });
+    $('tbNo').onclick = () => { O.D.update(ref('partidas/' + O.gameId), { tablas: null }); say({ h: 'Rechazaste las tablas', sub: '¡La partida sigue!' }); };
+  }
+  // final por abandono, acuerdo o desconexión
+  if (g.estado === 'terminada' && !O.endShown && g.motivo && !['mate', 'stalemate', 'fifty', 'repetition', 'material'].includes(g.motivo)) remoteEnd(g);
+  // revancha
+  if (g.revancha && (S.over || O.endShown)) {
+    const mine = g.revancha[O.uid], his = g.revancha[O.opp.uid];
+    if (his && !mine) { say({ h: `${esc(O.opp.nombre)} quiere la revancha`, sub: 'Pulsa “Aceptar revancha” para jugar otra vez con los colores cambiados.' }); $('ovAgain').textContent = 'Aceptar revancha'; }
+    if (his && mine && g.blancas.uid === O.uid && !g.nueva) createRematch(g);
+  }
+  if (g.nueva && g.nueva !== O.gameId) joinGame(g.nueva);
+}
+async function pumpMoves() {
+  if (O.pumping) return; O.pumping = true;
+  try {
+    while (S.mode === 'online' && S.pos.st.length < O.remote.length) {
+      const gen = S.gen;
+      const behind = O.remote.length - S.pos.st.length;
+      const m = findMove(O.remote[S.pos.st.length]);
+      if (!m) { resyncOnline(); break; }
+      const info = explain(S.pos, m), mineMove = E.isW(m.p) === S.white;
+      if (behind === 1 && !mineMove) { S.busy = true; S.sel = -1; S.selMoves = []; drawOverlays(); await animatePlay(m, true); if (gen !== S.gen) break; }
+      S.pos.play(m); S.sans.push(info.san); S.last = m;
+      if (behind > 1 || mineMove) syncBoard();
+      afterBoardChange();
+      if (!mineMove) { if (info.check) sfx.check(); reportMove(info, 'rival'); }
+      S.busy = false;
+      if (await checkEnd()) break;
+      onlineTurnTip();
+    }
+  } finally { O.pumping = false; }
+}
+function resyncOnline() { if (O.gameId) joinGame(O.gameId); }
+async function onlineMyMove(m, info) {
+  const movs = S.pos.st.map(u => moveCode(u.m));
+  O.remote = movs;
+  try { await O.D.set(ref(`partidas/${O.gameId}/juego`), { n: movs.length, movs: movs.join(' ') }); }
+  catch (e) { fbErr(e); say({ h: 'No se pudo enviar tu jugada', sub: 'Revisa tu conexión. Vamos a sincronizar la partida otra vez.' }); setTimeout(resyncOnline, 1500); return; }
+  if (O.game && O.game.tablas === O.uid) O.D.update(ref('partidas/' + O.gameId), { tablas: null });
+  reportMove(info, 'tu');
+  if (await checkEnd()) return;
+  S.busy = false; onlineTurnTip();
+}
+function onlineResultWrite(st) {
+  // solo quien hizo la última jugada escribe el resultado
+  const lastByMe = S.pos.st.length && E.isW(S.pos.st[S.pos.st.length - 1].m.p) === S.white;
+  if (!lastByMe) return;
+  const res = st === 'mate' ? (S.pos.w ? 'negras' : 'blancas') : 'tablas';
+  O.D.update(ref('partidas/' + O.gameId), { estado: 'terminada', resultado: res, motivo: st }).catch(() => { });
+}
+function remoteEnd(g) {
+  O.endShown = true; S.over = true; S.busy = false;
+  const iWin = g.resultado === (S.white ? 'blancas' : 'negras');
+  let t, p;
+  if (g.motivo === 'abandono') { t = iWin ? '¡Ganaste!' : 'Te rendiste'; p = iWin ? `${O.opp.nombre} se rindió.` : 'Abandonaste la partida.'; }
+  else if (g.motivo === 'desconexion') { t = iWin ? '¡Ganaste!' : 'Perdiste por desconexión'; p = iWin ? `${O.opp.nombre} se desconectó y no regresó.` : 'Te desconectaste demasiado tiempo.'; }
+  else if (g.motivo === 'acuerdo') { t = 'Tablas (empate)'; p = 'Los dos jugadores acordaron el empate.'; }
+  else { t = 'Partida cancelada'; p = 'La partida se canceló.'; }
+  if (iWin) sfx.win();
+  say({ h: t, sub: esc(p), big: true }); tip('');
+  showOnlineOver(t, p);
+}
+function showOnlineOver(t, p) {
+  $('ovAgain').textContent = 'Pedir revancha'; $('ovMenu').textContent = 'Volver a la sala';
+  setTimeout(() => { $('ovT').textContent = t; $('ovP').textContent = p; $('over').hidden = false; }, 1200);
+}
+async function createRematch(g) {
+  const id = O.D.push(ref('partidas')).key;
+  try {
+    await O.D.set(ref('partidas/' + id), { blancas: g.negras, negras: g.blancas, juego: { n: 0, movs: '' }, estado: 'jugando', creada: O.D.serverTimestamp() });
+    await O.D.update(ref('partidas/' + O.gameId), { nueva: id });
+  } catch (e) { fbErr(e); }
+}
+function askRematch() {
+  O.D.update(ref(`partidas/${O.gameId}/revancha`), { [O.uid]: true }).catch(fbErr);
+  $('ovAgain').textContent = 'Esperando respuesta…';
+  say({ h: 'Revancha solicitada', sub: `Esperando a que ${esc(O.opp.nombre)} acepte…` });
+}
+function resign() {
+  if (S.mode !== 'online' || S.over) return;
+  confirmBox('¿Seguro que quieres rendirte?', 'La partida terminará y ganará tu rival.', 'Rendirme', () => {
+    O.D.update(ref('partidas/' + O.gameId), { estado: 'terminada', resultado: S.white ? 'negras' : 'blancas', motivo: 'abandono' }).catch(fbErr);
+  });
+}
+function offerDraw() {
+  if (S.mode !== 'online' || S.over) return;
+  O.D.update(ref('partidas/' + O.gameId), { tablas: O.uid }).catch(fbErr);
+  say({ h: 'Ofreciste tablas', sub: `Esperando la respuesta de ${esc(O.opp.nombre)}…` });
+}
+function leaveGame(toLobby) {
+  const finish = () => {
+    if (O.gUnsub) { O.gUnsub(); O.gUnsub = null; }
+    O.gameId = null; O.game = null; clearTimeout(O.oppTimer);
+    try { localStorage.removeItem('ajedrez3d-online-partida'); } catch (e) { }
+    setEstado(); S.gen++; S.over = true; showEmoteBtn(false);
+    $('over').hidden = true;
+    if (toLobby) { $('lobby').hidden = false; renderLobby(true); onRetos(); }
+  };
+  if (!S.over && O.gameId) confirmBox('¿Salir de la partida?', 'Si sales ahora, cuenta como rendirte.', 'Salir', () => {
+    O.D.update(ref('partidas/' + O.gameId), { estado: 'terminada', resultado: S.white ? 'negras' : 'blancas', motivo: 'abandono' }).catch(() => { });
+    finish();
+  });
+  else finish();
+}
+function watchOpp() {
+  if (S.mode !== 'online' || !O.opp || S.over) return;
+  const here = !!O.players[O.opp.uid];
+  if (!here && !O.oppGone) {
+    O.oppGone = Date.now();
+    say({ h: `${esc(O.opp.nombre)} se desconectó`, sub: 'Esperemos un momento a que regrese. Si no vuelve en 60 segundos podrás reclamar la victoria.' });
+    clearTimeout(O.oppTimer);
+    O.oppTimer = setTimeout(() => {
+      if (!O.oppGone || S.over) return;
+      say({ h: `${esc(O.opp.nombre)} no ha regresado`, sub: 'Puedes reclamar la victoria o seguir esperando.', good: '<button class="btn primary" id="claimW">Reclamar victoria</button>' });
+      $('claimW').onclick = () => O.D.update(ref('partidas/' + O.gameId), { estado: 'terminada', resultado: S.white ? 'blancas' : 'negras', motivo: 'desconexion' });
+    }, 60000);
+  } else if (here && O.oppGone) {
+    O.oppGone = 0; clearTimeout(O.oppTimer);
+    say({ h: `${esc(O.opp.nombre)} regresó`, sub: '¡La partida continúa!' });
+  }
+}
+function confirmBox(title, text, okTxt, fn) {
+  $('cfT').textContent = title; $('cfP').textContent = text; $('cfOk').textContent = okTxt; $('confirm').hidden = false;
+  $('cfOk').onclick = () => { $('confirm').hidden = true; fn(); };
+  $('cfNo').onclick = () => { $('confirm').hidden = true; };
+}
+
+/* ---------- botones y modos ---------- */
+function setModeUI() {
+  const on = S.mode === 'online';
+  $('toolsOff').hidden = on; $('toolsOn').hidden = !on;
+  showEmoteBtn(on || S.mode === 'game');
+  $('ovAgain').textContent = on ? 'Pedir revancha' : 'Revancha';
+  $('ovMenu').textContent = on ? 'Volver a la sala' : 'Menú';
+}
+$('bOnline').onclick = openOnline;
+$('lbBack').onclick = () => { goOffline(); $('lobby').hidden = true; $('retoBox').hidden = true; $('bContinue').hidden = S.mode === 'menu' || S.mode === 'online'; $('menu').hidden = false; };
+$('bDraw').onclick = offerDraw;
+$('bResign').onclick = resign;
+$('bLeave').onclick = () => leaveGame(true);
+$('bMoves2').onclick = () => { S.showMoves = !S.showMoves; $('bMoves2').setAttribute('aria-pressed', String(S.showMoves)); afterBoardChange(); };
+$('bSound2').onclick = () => { S.sound = !S.sound; ac(); $('bSound2').setAttribute('aria-pressed', String(S.sound)); updatePanel(); };
+window.addEventListener('beforeunload', () => { if (O.online && O.outReto) O.D.remove(ref(`retos/${O.outReto.to}/${O.uid}`)); });
+
+/* ---------------- start ---------------- */
+S.pos = new E.Pos(); syncBoard(); afterBoardChange();
+ctl.autoRotate = true; ctl.autoRotateSpeed = 0.6;
+$('loading').remove();
+window.__ready = true;
+loop();
+
+</script>
+</body>
+</html>

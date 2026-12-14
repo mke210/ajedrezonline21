@@ -1,0 +1,49 @@
+{
+  "rules": {
+    "jugadores": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['nombre', 'grupo', 'estado'])",
+        "nombre": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 18" },
+        "grupo": { ".validate": "newData.isString() && newData.val().length <= 10" },
+        "estado": { ".validate": "newData.val() === 'disponible' || newData.val() === 'jugando'" },
+        "partida": { ".validate": "newData.isString()" },
+        "t": { ".validate": "newData.isNumber()" },
+        "$otro": { ".validate": false }
+      }
+    },
+    "retos": {
+      "$para": {
+        ".read": "auth != null && auth.uid === $para",
+        "$de": {
+          ".write": "auth != null && (auth.uid === $de || auth.uid === $para)",
+          ".validate": "newData.hasChildren(['nombre', 'grupo'])"
+        }
+      }
+    },
+    "respuestas": {
+      "$para": {
+        ".read": "auth != null && auth.uid === $para",
+        "$de": {
+          ".write": "auth != null && (auth.uid === $de || auth.uid === $para)"
+        }
+      }
+    },
+    "partidas": {
+      "$id": {
+        ".read": "auth != null",
+        ".write": "auth != null && (data.exists() ? (data.child('blancas/uid').val() === auth.uid || data.child('negras/uid').val() === auth.uid) : (newData.child('blancas/uid').val() === auth.uid || newData.child('negras/uid').val() === auth.uid))",
+        "juego": {
+          ".validate": "newData.hasChildren(['n']) && (!data.exists() ? newData.child('n').val() === 0 : (newData.child('n').val() === data.child('n').val() + 1 && ((data.child('n').val() % 2 === 0 && root.child('partidas/' + $id + '/blancas/uid').val() === auth.uid) || (data.child('n').val() % 2 === 1 && root.child('partidas/' + $id + '/negras/uid').val() === auth.uid))))"
+        },
+        "emote": {
+          "$uid": { ".validate": "$uid === auth.uid && newData.hasChildren(['k', 'c'])" }
+        },
+        "revancha": {
+          "$uid": { ".validate": "$uid === auth.uid" }
+        }
+      }
+    }
+  }
+}

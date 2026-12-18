@@ -64,7 +64,7 @@ requestAnimationFrame(tick)})();
 #stage{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#1d4a39,#0b1f18 75%)}
 #cv{display:block;width:100%;height:100%;touch-action:none;cursor:pointer}
 #loading{position:absolute;inset:0;display:grid;place-items:center;font:700 22px "Alegreya SC",serif;color:var(--mute);text-align:center;padding:20px}
-#pill{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:rgba(10,26,20,.82);border:1px solid var(--line);border-radius:999px;padding:8px 18px;font-weight:700;max-width:calc(100% - 24px);text-align:center;backdrop-filter:blur(6px)}
+#pill{position:absolute;left:50%;top:14px;transform:translateX(-50%);max-width:calc(100% - 200px)!important;background:rgba(10,26,20,.82);border:1px solid var(--line);border-radius:999px;padding:8px 18px;font-weight:700;max-width:calc(100% - 24px);text-align:center;}
 #pill b{color:var(--gold)}
 #pill:empty{display:none}
 #thinking{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);background:rgba(10,26,20,.88);border:1px solid var(--gold);color:var(--ink);padding:9px 18px;border-radius:999px;font-weight:700;display:flex;gap:10px;align-items:center}
@@ -73,7 +73,7 @@ requestAnimationFrame(tick)})();
 @keyframes bl{to{opacity:.2;transform:scale(.6)}}
 #toast{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(.9);font:800 clamp(30px,6vw,56px) "Alegreya SC",serif;color:var(--gold);text-shadow:0 4px 24px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
-@media(max-width:860px){#app{grid-template-columns:minmax(0,1fr);grid-template-rows:62dvh auto;height:auto}#stage{height:62dvh}#panel{border-left:0;border-top:1px solid var(--line);overflow:visible}#pill{font-size:14px;top:8px;padding:6px 12px}#camBtns button{padding:6px 10px;font-size:14px}}
+@media(max-width:860px){#app{grid-template-columns:minmax(0,1fr);grid-template-rows:62dvh auto;height:auto}#stage{height:62dvh}#panel{border-left:0;border-top:1px solid var(--line);overflow:visible}#pill{font-size:14px;top:64px;padding:6px 12px;max-width:calc(100% - 24px)!important}#camBtns button{padding:6px 10px;font-size:14px}}
 #emoBtn{position:absolute;left:12px;bottom:12px;width:60px;height:60px;border-radius:50%;font-size:32px;line-height:1;background:var(--gold);border:3px solid rgba(255,255,255,.35);box-shadow:0 6px 18px rgba(0,0,0,.45);transition:transform .15s,opacity .2s;z-index:6}
 #emoBtn:hover{transform:scale(1.08)}
 #emoBtn.cool{opacity:.5}
@@ -86,7 +86,7 @@ requestAnimationFrame(tick)})();
 #emoPal .wide{grid-column:1/-1;min-height:44px;font-weight:700}
 #emoPal .wide[aria-pressed=true]{background:var(--red);color:#2a0905}
 .emo{position:absolute;left:14px;pointer-events:none;opacity:0;z-index:5;max-width:calc(100% - 28px)}
-.emo.op{top:60px}.emo.me{bottom:86px}
+.emo.op{top:70px}.emo.me{bottom:86px}
 .emo.on{animation:emoPop 2.8s forwards}
 @keyframes emoPop{0%{opacity:0;transform:scale(.3) rotate(-12deg)}10%{opacity:1;transform:scale(1.25) rotate(6deg)}18%{transform:scale(.94) rotate(-3deg)}26%{transform:scale(1.04) rotate(0)}85%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.85) translateY(-12px)}}
 @media (prefers-reduced-motion:reduce){.emo.on{opacity:1}}
@@ -95,6 +95,12 @@ requestAnimationFrame(tick)})();
 .emo-t{background:#fff;color:#1b1206;border-radius:16px;padding:8px 14px;font-weight:800;font-size:18px;max-width:230px;box-shadow:0 6px 16px rgba(0,0,0,.35)}
 .emo-t b{display:block;font-size:13px;color:#6b4226}
 .emo.me .emo-t{background:var(--gold)}
+#backBtn{position:absolute;left:12px;top:12px;z-index:6;display:flex;align-items:center;gap:4px;background:rgba(10,26,20,.85);border:1px solid var(--line);border-radius:999px;padding:6px 14px 6px 8px;min-height:44px;font-weight:700;color:var(--ink)}
+#backBtn:hover{border-color:var(--gold);color:var(--gold)}
+#backBtn[hidden],#flatNote[hidden]{display:none}
+#cv2{display:block;width:100%;height:100%;touch-action:none;cursor:pointer}
+#flatNote{position:absolute;left:50%;bottom:76px;transform:translateX(-50%);z-index:8;width:min(560px,calc(100% - 24px));background:#3a2a0c;border:1px solid var(--gold);border-radius:12px;padding:10px 14px;font-size:15px;display:flex;gap:10px;align-items:center}
+#flatNote .btn{flex:none;min-height:40px}
 #camBtns{position:absolute;right:12px;bottom:12px;display:flex;gap:8px}
 #camBtns button{background:rgba(10,26,20,.8);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44px;font-weight:700}
 </style>
@@ -102,6 +108,8 @@ requestAnimationFrame(tick)})();
 <div id="stage">
   <canvas id="cv" aria-label="Tablero de ajedrez 3D"></canvas>
   <div id="loading">Preparando el tablero 3D…</div>
+  <button id="backBtn" hidden aria-label="Salir al menú"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Salir</button>
+  <div id="flatNote" hidden><span>Tu navegador bloqueó los gráficos 3D, así que el juego sigue en <b>modo 2D</b>. Para recuperar el 3D: cierra el navegador por completo y vuelve a abrirlo.</span><button class="btn">Entendido</button></div>
   <div id="pill"></div>
   <div id="thinking" hidden><i></i><span id="thinkTxt">La computadora está pensando…</span></div>
   <div id="toast"></div>
@@ -249,7 +257,7 @@ footer b{color:var(--gold)}
 </div>
 
 <style>
-.ovl{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:rgba(6,18,13,.72);backdrop-filter:blur(3px);overflow-y:auto}
+.ovl{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:rgba(6,18,13,.72);overflow-y:auto}
 .ovl[hidden]{display:none}
 .box{background:var(--felt);border:1px solid var(--line);border-radius:18px;padding:24px;max-width:900px;width:100%;box-shadow:0 30px 80px rgba(0,0,0,.5)}
 #menu .box{background:linear-gradient(160deg,#173f30,#0f2a21 60%)}
@@ -286,13 +294,13 @@ footer b{color:var(--gold)}
     <p class="intro">Aprende desde cero con lecciones paso a paso y después reta a la computadora. El maestro te explica cada jugada: qué tipo de jugada es y por qué se hizo.</p>
     <div class="cards">
       <button class="card learn" data-lv="aprendizaje"><span class="tag">Empieza aquí</span><h3>Aprendizaje</h3><p>Tutorial paso a paso: el tablero, cada pieza, jaque, enroque, coronación, jaque mate y una partida guiada.</p><div class="pips"><i class="on"></i><i></i><i></i><i></i></div></button>
-      <button class="card" data-lv="bajo"><h3>Nivel bajo</h3><p>La computadora juega sencillo y a veces se equivoca. Con pistas, deshacer y aviso de piezas en peligro.</p><div class="pips"><i class="on"></i><i class="on"></i><i></i><i></i></div></button>
-      <button class="card" data-lv="medio"><h3>Nivel medio</h3><p>Calcula unas 3 jugadas adelante y aprovecha las piezas que dejes sin defensa. Sin pistas ni deshacer.</p><div class="pips"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div></button>
-      <button class="card" data-lv="avanzado"><h3>Nivel avanzado</h3><p>Piensa hasta 6 jugadas adelante. Sin pistas ni deshacer: un verdadero reto.</p><div class="pips"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div></button>
+      <button class="card" data-lv="bajo"><h3>Principiante</h3><p>La computadora juega sencillo y a veces se equivoca. Con pistas, deshacer y aviso de piezas en peligro.</p><div class="pips"><i class="on"></i><i class="on"></i><i></i><i></i></div></button>
+      <button class="card" data-lv="medio"><h3>Intermedio</h3><p>Calcula unas 3 jugadas adelante y aprovecha las piezas que dejes sin defensa. Sin pistas ni deshacer.</p><div class="pips"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div></button>
+      <button class="card" data-lv="avanzado"><h3>Avanzado</h3><p>Piensa hasta 6 jugadas adelante. Sin pistas ni deshacer: un verdadero reto.</p><div class="pips"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div></button>
     </div>
     <button id="bOnline" class="card online"><span class="tag">Nuevo</span><h3>Jugar en línea</h3><p>Reta a tus compañeros desde casa o desde el aula de cómputo. ¡Con emotes, sonidos y reacciones durante la partida!</p></button>
     <div class="opts">
-      <div><div class="l">Juegas con (niveles bajo, medio y avanzado)</div><div class="seg" id="segColor"><button data-v="w" aria-pressed="true">Blancas</button><button data-v="b" aria-pressed="false">Negras</button><button data-v="r" aria-pressed="false">Al azar</button></div></div>
+      <div><div class="l">Juegas con (niveles principiante, intermedio y avanzado)</div><div class="seg" id="segColor"><button data-v="w" aria-pressed="true">Blancas</button><button data-v="b" aria-pressed="false">Negras</button><button data-v="r" aria-pressed="false">Al azar</button></div></div>
       <div><div class="l">Velocidad de la computadora al mover</div><div class="seg" id="segSpeed"><button data-v="1.45" aria-pressed="true">Lenta</button><button data-v="1" aria-pressed="false">Normal</button><button data-v="0.6" aria-pressed="false">Rápida</button></div></div>
     </div>
     <button id="bContinue" hidden>Continuar la partida actual</button>
@@ -894,16 +902,22 @@ function think(fen, lv) {
 
 /* ---------------- three.js scene ---------------- */
 const stage = $('stage'), cv = $('cv');
-const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
-R.setPixelRatio(Math.min(devicePixelRatio, 2));
-R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
-R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.0;
-R.outputColorSpace = THREE.SRGBColorSpace;
+// Equipos modestos (aula de cómputo, celulares): menos carga para la tarjeta gráfica
+const LOWQ = (navigator.hardwareConcurrency || 4) <= 4 || /Android|iPhone|iPad|CrOS/i.test(navigator.userAgent);
+let R = null, FLAT = false, dirty = true, lostT = 0, fcv = null, fctx = null, flatWhite = true;
+try {
+  R = new THREE.WebGLRenderer({ canvas: cv, antialias: !LOWQ, powerPreference: 'default' });
+  R.setPixelRatio(Math.min(devicePixelRatio, LOWQ ? 1 : 1.5));
+  R.shadowMap.enabled = true; R.shadowMap.type = LOWQ ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+  R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.0;
+  R.outputColorSpace = THREE.SRGBColorSpace;
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); clearTimeout(lostT); lostT = setTimeout(() => goFlat(), 1500); }, false);
+  cv.addEventListener('webglcontextrestored', () => { clearTimeout(lostT); dirty = true; }, false);
+} catch (e) { console.warn('WebGL no disponible, se usa el tablero 2D', e); R = null; FLAT = true; }
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0e241c);
 scene.fog = new THREE.Fog(0x0e241c, 24, 48);
-const pmrem = new THREE.PMREMGenerator(R);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+if (R) { try { const pmrem = new THREE.PMREMGenerator(R); scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; pmrem.dispose(); } catch (e) { console.warn(e); } }
 const cam = new THREE.PerspectiveCamera(40, 1, 0.1, 120);
 const ctl = new OrbitControls(cam, cv);
 ctl.enableDamping = true; ctl.dampingFactor = 0.08; ctl.enablePan = false;
@@ -912,7 +926,7 @@ ctl.target.set(0, 0, 0.25); ctl.minDistance = 6; ctl.maxDistance = 28; ctl.maxPo
 scene.add(new THREE.HemisphereLight(0xfff1dc, 0x1a3328, 0.55));
 const sun = new THREE.DirectionalLight(0xfff4e2, 1.7);
 sun.position.set(5, 13, 7); sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(LOWQ ? 1024 : 2048, LOWQ ? 1024 : 2048);
 Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 40 });
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
 scene.add(sun);
@@ -998,7 +1012,7 @@ const PM = new Array(64).fill(null);
 function place(g, s) { const p = sqPos(s); g.position.set(p.x, 0, p.z); g.userData.sq = s; }
 function syncBoard() {
   for (let s = 0; s < 64; s++) if (PM[s]) { scene.remove(PM[s]); PM[s] = null; }
-  clearDebris();
+  clearDebris(); dirty = true;
   for (let s = 0; s < 64; s++) { const p = S.pos.b[s]; if (!p) continue; const g = makePiece(p); place(g, s); scene.add(g); PM[s] = g; }
 }
 
@@ -1044,7 +1058,7 @@ function crumble(g, gold) {
   scene.remove(g); g.children.forEach(o => { if (o.material !== MW && o.material !== MB) o.material.dispose(); });
   debris.push(rec);
 }
-function killDebris(d) { d.parts.forEach(p => scene.remove(p.m)); d.mat.dispose(); scene.remove(d.dust); d.dust.geometry.dispose(); d.dust.material.dispose(); }
+function killDebris(d) { dirty = true; d.parts.forEach(p => scene.remove(p.m)); d.mat.dispose(); scene.remove(d.dust); d.dust.geometry.dispose(); d.dust.material.dispose(); }
 function clearDebris() { debris.splice(0).forEach(killDebris); }
 function updateDebris(dt) {
   for (let i = debris.length - 1; i >= 0; i--) {
@@ -1078,7 +1092,7 @@ async function shatter(g) {
 }
 function burst(s, color) {
   const p = sqPos(s), m = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.42, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false }));
-  m.position.set(p.x, 0.03, p.z); scene.add(m);
+  m.position.set(p.x, 0.03, p.z); m.userData.burst = true; scene.add(m);
   tween(0.7, k => { m.scale.setScalar(1 + k * 2.4); m.material.opacity = 1 - k; }).then(() => { scene.remove(m); m.geometry.dispose(); m.material.dispose(); });
 }
 
@@ -1100,11 +1114,11 @@ function arrow(f, t) {
   const sh = new THREE.Shape(); const hl = Math.min(0.45, L * 0.5);
   sh.moveTo(0.2, -0.08); sh.lineTo(L - hl, -0.08); sh.lineTo(L - hl, -0.24); sh.lineTo(L - 0.05, 0); sh.lineTo(L - hl, 0.24); sh.lineTo(L - hl, 0.08); sh.lineTo(0.2, 0.08); sh.closePath();
   const m = new THREE.Mesh(new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2), OM.arrow);
-  m.position.set(a.x, 0.04, a.z); m.rotation.y = Math.atan2(-dz, dx); ov.add(m);
+  m.position.set(a.x, 0.04, a.z); m.rotation.y = Math.atan2(-dz, dx); m.userData.arrow = { f, t }; ov.add(m);
 }
 function drawOverlays() {
   ov.children.forEach(o => { if (o.geometry !== planeG && o.geometry !== dotG && o.geometry !== ringG && o.geometry !== starG) o.geometry.dispose(); });
-  ov.clear(); animOv = [];
+  ov.clear(); animOv = []; dirty = true;
   const P = S.pos;
   if (S.last) { addOv(planeG, OM.last, S.last.f); addOv(planeG, OM.last, S.last.t); }
   const k = P.ks[P.w ? 0 : 1];
@@ -1123,6 +1137,7 @@ let camTw = null;
 function fitDist() { return Math.max(12.2, 13.4 / Math.max(0.3, cam.aspect)); }
 const camPhi = () => cam.aspect < 0.9 ? 0.5 : 0.66;
 function setView(white, animate = true) {
+  flatWhite = white; dirty = true;
   const goal = new THREE.Spherical(fitDist(), camPhi(), white ? 0 : Math.PI);
   if (!animate) { cam.position.setFromSpherical(goal).add(ctl.target); camTw = null; return; }
   const cur = new THREE.Spherical().setFromVector3(cam.position.clone().sub(ctl.target));
@@ -1132,12 +1147,85 @@ function setView(white, animate = true) {
 ctl.addEventListener('start', () => { camTw = null; });
 function resize() {
   const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
-  R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+  dirty = true;
+  if (fcv) { const d = Math.min(devicePixelRatio, 2); fcv.width = Math.round(w * d); fcv.height = Math.round(h * d); }
+  if (R && !FLAT) R.setSize(w, h, false);
+  cam.aspect = w / h; cam.updateProjectionMatrix();
   if (camTw) camTw.b.radius = fitDist();
   else { const sp = new THREE.Spherical().setFromVector3(cam.position.clone().sub(ctl.target)); if (sp.radius > 0.1) { sp.radius = fitDist(); cam.position.setFromSpherical(sp).add(ctl.target); } }
 }
 const ro = new ResizeObserver(resize); ro.observe(stage);
 resize(); setView(true, false);
+
+/* ---------------- tablero 2D de respaldo (si el navegador bloquea WebGL) ---------------- */
+const FG = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+function goFlat() {
+  if (fcv) return;
+  FLAT = true;
+  fcv = document.createElement('canvas'); fcv.id = 'cv2'; fcv.setAttribute('aria-label', 'Tablero de ajedrez');
+  cv.style.display = 'none'; stage.insertBefore(fcv, cv);
+  fctx = fcv.getContext('2d');
+  let dn = null;
+  fcv.addEventListener('pointerdown', e => { dn = [e.clientX, e.clientY]; });
+  fcv.addEventListener('pointerup', e => {
+    if (!dn || Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) > 8) { dn = null; return; } dn = null;
+    const r = fcv.getBoundingClientRect(), d = fcv.width / r.width, g = flatGeo();
+    const x = ((e.clientX - r.left) * d - g.cx) / (g.sz * g.f), z = ((e.clientY - r.top) * d - g.cy) / (g.sz * g.f);
+    const c = Math.floor(x + 4), rw = Math.floor(z + 4);
+    if (c >= 0 && c < 8 && rw >= 0 && rw < 8) onSquare(rw * 8 + c);
+  });
+  const n = $('flatNote'); n.hidden = false; setTimeout(() => { n.hidden = true; }, 15000);
+  resize();
+}
+function flatGeo() { const W = fcv.width, H = fcv.height, d = Math.min(devicePixelRatio, 2); return { W, H, sz: Math.min(W / 9.6, (H - 64 * d) / 9.3), cx: W / 2, cy: H / 2 + 26 * d, f: flatWhite ? 1 : -1 }; }
+function flatDraw() {
+  const c = fctx, g = flatGeo(), { sz, f } = g;
+  const X = x => g.cx + x * sz * f, Y = z => g.cy + z * sz * f;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.shadowBlur = 0;
+  c.fillStyle = '#12352a'; c.fillRect(0, 0, g.W, g.H);
+  c.fillStyle = '#3d2617'; c.fillRect(g.cx - 4.6 * sz, g.cy - 4.6 * sz, 9.2 * sz, 9.2 * sz);
+  for (let s = 0; s < 64; s++) { const p = sqPos(s), light = ((s >> 3) + (s & 7)) % 2 === 0; c.fillStyle = light ? '#ead5ac' : '#8e5c3b'; c.fillRect(X(p.x) - sz / 2, Y(p.z) - sz / 2, sz + 0.5, sz + 0.5); }
+  c.fillStyle = '#ecd8b0'; c.font = `bold ${Math.round(sz * 0.32)}px Georgia, serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  for (let i = 0; i < 8; i++) { c.fillText('abcdefgh'[i], X(i - 3.5), g.cy + 4.3 * sz); c.fillText(String(8 - i), g.cx - 4.3 * sz, Y(i - 3.5)); }
+  // marcas
+  for (const m of ov.children) {
+    const col = m.material.color.getStyle(), x = X(m.position.x), y = Y(m.position.z), k = m.scale.x;
+    c.globalAlpha = m.material.opacity; c.fillStyle = col; c.strokeStyle = col;
+    if (m.geometry === planeG) c.fillRect(x - sz * 0.48, y - sz * 0.48, sz * 0.96, sz * 0.96);
+    else if (m.geometry === dotG) { c.beginPath(); c.arc(x, y, sz * 0.15 * k, 0, 7); c.fill(); }
+    else if (m.geometry === ringG) { c.lineWidth = sz * 0.11; c.beginPath(); c.arc(x, y, sz * 0.415 * k, 0, 7); c.stroke(); }
+    else if (m.geometry === starG) { c.globalAlpha = 1; c.font = `${Math.round(sz * 0.7)}px serif`; c.fillStyle = '#ffc533'; c.fillText('★', x, y - (m.position.y - 0.5) * sz); }
+    else if (m.userData.arrow) {
+      const a = sqPos(m.userData.arrow.f), b = sqPos(m.userData.arrow.t), x1 = X(a.x), y1 = Y(a.z), x2 = X(b.x), y2 = Y(b.z), an = Math.atan2(y2 - y1, x2 - x1);
+      c.lineWidth = sz * 0.16; c.lineCap = 'round'; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2 - Math.cos(an) * sz * 0.35, y2 - Math.sin(an) * sz * 0.35); c.stroke();
+      c.beginPath(); c.moveTo(x2, y2); c.lineTo(x2 - Math.cos(an - 0.5) * sz * 0.5, y2 - Math.sin(an - 0.5) * sz * 0.5); c.lineTo(x2 - Math.cos(an + 0.5) * sz * 0.5, y2 - Math.sin(an + 0.5) * sz * 0.5); c.closePath(); c.fill();
+    }
+  }
+  for (const m of scene.children) if (m.userData.burst) { c.globalAlpha = m.material.opacity; c.strokeStyle = m.material.color.getStyle(); c.lineWidth = sz * 0.08; c.beginPath(); c.arc(X(m.position.x), Y(m.position.z), sz * 0.36 * m.scale.x, 0, 7); c.stroke(); }
+  // escombros
+  for (const d of debris) {
+    c.globalAlpha = d.mat.opacity; c.fillStyle = d.mat.color.getStyle();
+    for (const p of d.parts) { const q = p.m.position, s2 = p.s * sz * 2.2; c.save(); c.translate(X(q.x), Y(q.z) - q.y * sz * 0.35); c.rotate(p.m.rotation.z); c.fillRect(-s2 / 2, -s2 / 2, s2, s2); c.restore(); }
+    const a = d.dust.geometry.attributes.position.array; c.globalAlpha = d.dust.material.opacity * 0.8; c.fillStyle = d.dust.material.color.getStyle();
+    for (let j = 0; j < a.length; j += 3) { c.beginPath(); c.arc(X(a[j]), Y(a[j + 2]) - a[j + 1] * sz * 0.35, sz * 0.03, 0, 7); c.fill(); }
+  }
+  // piezas
+  c.globalAlpha = 1;
+  const ps = scene.children.filter(o => o.isGroup && o.userData.ch).sort((a, b) => a.position.y - b.position.y);
+  for (const p of ps) {
+    const ch = p.userData.ch, w = ch < 'a', lift = Math.max(0, p.position.y), x = X(p.position.x), y = Y(p.position.z) - lift * sz * 0.35;
+    const size = sz * 0.86 * (p.scale.x / 0.92) * (1 + lift * 0.22);
+    if (lift > 0.03) { c.globalAlpha = 0.3; c.fillStyle = '#000'; c.beginPath(); c.ellipse(X(p.position.x), Y(p.position.z) + sz * 0.25, size * 0.32, size * 0.12, 0, 0, 7); c.fill(); c.globalAlpha = 1; }
+    const em = p.children[0] && p.children[0].material.emissive; const hot = em && em.r > 0.02;
+    c.font = `${Math.round(size)}px "Segoe UI Symbol","Noto Sans Symbols 2","DejaVu Sans",serif`;
+    c.shadowColor = hot ? '#ff3b1f' : 'rgba(0,0,0,.45)'; c.shadowBlur = hot ? sz * 0.5 * em.r * 2 : sz * 0.08; c.shadowOffsetY = hot ? 0 : sz * 0.04;
+    c.lineWidth = Math.max(1, sz * 0.035); c.strokeStyle = w ? '#2a1a10' : '#e9dcc4'; c.fillStyle = w ? '#f6eedd' : '#26262c';
+    const gph = FG[T(ch)] + '\uFE0E';
+    c.strokeText(gph, x, y + size * 0.04); c.fillText(gph, x, y + size * 0.04);
+    c.shadowBlur = 0; c.shadowOffsetY = 0;
+  }
+}
+if (FLAT) goFlat();
 
 /* ---------------- picking ---------------- */
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let downAt = null;
@@ -1158,7 +1246,7 @@ const clock = new THREE.Clock(); let time = 0;
 function loop() {
   requestAnimationFrame(loop);
   const dt = Math.min(clock.getDelta(), 0.1); time += dt;
-  for (let i = tweens.length - 1; i >= 0; i--) { const tw = tweens[i]; tw.t += dt; const k = Math.min(1, tw.t / tw.dur); tw.fn(k); if (k >= 1) { tweens.splice(i, 1); tw.res(); } }
+  for (let i = tweens.length - 1; i >= 0; i--) { const tw = tweens[i]; tw.t += dt; const k = Math.min(1, tw.t / tw.dur); tw.fn(k); if (k >= 1) { tweens.splice(i, 1); tw.res(); dirty = true; } }
   updateDebris(dt);
   for (const o of animOv) {
     if (o.k === 'star') { o.m.rotation.y = time * 2 + o.s; o.m.position.y = 0.5 + Math.sin(time * 3 + o.s) * 0.07; }
@@ -1170,8 +1258,12 @@ function loop() {
     const s = new THREE.Spherical(a.radius + (b.radius - a.radius) * e, a.phi + (b.phi - a.phi) * e, a.theta + camTw.dth * e);
     cam.position.setFromSpherical(s).add(ctl.target); if (camTw.t >= 1) camTw = null;
   }
-  ctl.update();
-  R.render(scene, cam);
+  const moved = ctl.update();
+  if (dirty || moved || tweens.length || debris.length || animOv.length || camTw || ctl.autoRotate) {
+    if (FLAT) { if (fctx) flatDraw(); }
+    else if (R) R.render(scene, cam);
+  }
+  dirty = false;
 }
 
 /* ---------------- move explanation (the teacher) ---------------- */
@@ -1313,7 +1405,7 @@ function updatePanel() {
   const myTurn = S.mode === 'lesson' ? true : P.w === S.white;
   $('turn').classList.toggle('b', !P.w);
   $('turnTxt').textContent = S.mode === 'lesson' ? 'Tú juegas' : (P.w ? 'Blancas' : 'Negras') + (S.mode === 'game' || S.mode === 'online' ? (myTurn ? ' (tú)' : S.mode === 'online' ? ' (rival)' : ' (PC)') : '');
-  $('modeLbl').textContent = S.mode === 'online' ? `En línea vs ${O.opp ? O.opp.nombre : ''}` : S.mode === 'lesson' ? `Aprendizaje · Lección ${S.lesson + 1}` : S.mode === 'game' ? ({ aprendizaje: 'Partida guiada', bajo: 'Nivel bajo', medio: 'Nivel medio', avanzado: 'Nivel avanzado' }[S.level]) : 'El Maestro';
+  $('modeLbl').textContent = S.mode === 'online' ? `En línea vs ${O.opp ? O.opp.nombre : ''}` : S.mode === 'lesson' ? `Aprendizaje · Lección ${S.lesson + 1}` : S.mode === 'game' ? ({ aprendizaje: 'Partida guiada', bajo: 'Nivel principiante', medio: 'Nivel intermedio', avanzado: 'Nivel avanzado' }[S.level]) : 'El Maestro';
   const inGame = S.mode === 'game';
   $('evalSec').hidden = !inGame;
   // captured
@@ -1607,8 +1699,8 @@ $('llClose').onclick = () => { $('lessonList').hidden = true; };
 /* ---------------- game control ---------------- */
 const WELCOME = {
   aprendizaje: ['Partida guiada', 'Juegas con las blancas. Te mostraré los movimientos posibles, te daré consejos y te explicaré cada jugada. Un <b style="color:#ff8a1f">anillo naranja</b> marca tus piezas en peligro y un <b style="color:#ff8a1f">fondo naranja</b> las casillas arriesgadas. ¡Empieza moviendo un peón central o un caballo!'],
-  bajo: ['Nivel bajo', 'La computadora juega de forma sencilla y a veces se equivoca. Tienes pistas y puedes deshacer. Un <b style="color:#ff8a1f">anillo naranja</b> marca tus piezas en peligro y un <b style="color:#ff8a1f">fondo naranja</b> las casillas arriesgadas.'],
-  medio: ['Nivel medio', 'La computadora calcula unas 3 jugadas adelante y castiga las piezas que dejes sin defensa. Aquí ya no hay pistas ni marcha atrás: piensa antes de mover.'],
+  bajo: ['Nivel principiante', 'La computadora juega de forma sencilla y a veces se equivoca. Tienes pistas y puedes deshacer. Un <b style="color:#ff8a1f">anillo naranja</b> marca tus piezas en peligro y un <b style="color:#ff8a1f">fondo naranja</b> las casillas arriesgadas.'],
+  medio: ['Nivel intermedio', 'La computadora calcula unas 3 jugadas adelante y castiga las piezas que dejes sin defensa. Aquí ya no hay pistas ni marcha atrás: piensa antes de mover.'],
   avanzado: ['Nivel avanzado', 'La computadora calcula muchas jugadas adelante. Sin pistas y sin deshacer: desarrolla tus piezas, enroca pronto y no regales nada.']
 };
 function startGame(level) {
@@ -1667,8 +1759,8 @@ $('bUndo').onclick = undo;
 $('bMoves').onclick = () => { S.showMoves = !S.showMoves; afterBoardChange(); };
 $('bSound').onclick = () => { S.sound = !S.sound; ac(); updatePanel(); };
 $('bLessons').onclick = openLessonList;
-$('bMenu').onclick = () => { $('bContinue').hidden = S.mode === 'menu'; $('menu').hidden = false; };
-$('bFlip').onclick = () => { const cur = new THREE.Spherical().setFromVector3(cam.position.clone().sub(ctl.target)); setView(Math.abs(cur.theta) > Math.PI / 2); };
+$('bMenu').onclick = () => { $('bContinue').hidden = S.mode === 'menu' || S.mode === 'online'; $('bContinue').textContent = S.mode === 'lesson' ? 'Continuar la lección' : 'Continuar la partida actual'; $('menu').hidden = false; };
+$('bFlip').onclick = () => { if (FLAT) { flatWhite = !flatWhite; dirty = true; return; } const cur = new THREE.Spherical().setFromVector3(cam.position.clone().sub(ctl.target)); setView(Math.abs(cur.theta) > Math.PI / 2); };
 $('bView').onclick = () => setView(S.white);
 $('bContinue').onclick = () => { $('menu').hidden = true; };
 document.querySelectorAll('.card').forEach(b => b.onclick = () => {
@@ -1791,7 +1883,7 @@ function playerData() {
 function setEstado() { if (O.online) O.D.update(ref('jugadores/' + O.uid), { estado: O.gameId ? 'jugando' : 'disponible', partida: O.gameId || null }).catch(fbErr); }
 async function openOnline() {
   ac();
-  $('menu').hidden = true; $('lobby').hidden = false; ctl.autoRotate = true;
+  $('menu').hidden = true; $('lobby').hidden = false; ctl.autoRotate = false;
   if (!O.me) { renderProfile(); return; }
   renderLobby(true);
   if (O.online) return;
@@ -2155,6 +2247,7 @@ function confirmBox(title, text, okTxt, fn) {
 function setModeUI() {
   const on = S.mode === 'online';
   $('toolsOff').hidden = on; $('toolsOn').hidden = !on;
+  $('backBtn').hidden = S.mode === 'menu';
   const help = S.mode !== 'game' || assistLv();
   $('bHint').hidden = !help; $('bUndo').hidden = !help;
   showEmoteBtn(on || S.mode === 'game');
@@ -2163,6 +2256,13 @@ function setModeUI() {
   renderOnSec();
 }
 $('bOnline').onclick = openOnline;
+$('backBtn').onclick = () => {
+  if (S.mode === 'online') { leaveGame(true); return; }
+  $('promo').hidden = true; $('over').hidden = true;
+  $('bContinue').hidden = S.mode === 'menu'; $('bContinue').textContent = S.mode === 'lesson' ? 'Continuar la lección' : 'Continuar la partida actual';
+  $('menu').hidden = false;
+};
+$('flatNote').querySelector('button').onclick = () => { $('flatNote').hidden = true; };
 $('lbOff').onclick = () => { goOffline(); $('lobby').hidden = true; $('retoBox').hidden = true; $('bContinue').hidden = S.mode === 'menu' || S.mode === 'online'; $('menu').hidden = false; };
 $('onOpen').onclick = () => { $('menu').hidden = true; $('lobby').hidden = false; renderLobby(true); };
 $('lbBack').onclick = () => { $('lobby').hidden = true; $('retoBox').hidden = true; $('bContinue').hidden = S.mode === 'menu' || S.mode === 'online'; $('menu').hidden = false; };
@@ -2175,7 +2275,7 @@ window.addEventListener('beforeunload', () => { if (O.online && O.outReto) O.D.r
 
 /* ---------------- start ---------------- */
 S.pos = new E.Pos(); syncBoard(); afterBoardChange();
-ctl.autoRotate = true; ctl.autoRotateSpeed = 0.6;
+ctl.autoRotate = false; ctl.autoRotateSpeed = 0.6;
 $('loading').remove();
 window.__ready = true;
 loop();
